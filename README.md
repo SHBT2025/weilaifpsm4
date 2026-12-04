@@ -2,7 +2,7 @@
 
 ![cover](cover.png)
 
-**在线试玩 / Play online: <https://SHBT2025.github.io/weilaiFPSM4/>**
+**在线试玩 / Play online: <https://SHBT2025.github.io/weilaifpsm4/>**
 
 ## 中文
 
