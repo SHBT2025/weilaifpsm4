@@ -6930,13 +6930,14 @@ const POST_COMMON=[
   'float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(0.06711056,0.00583715))));}'
 ].join('\n');
 const SSAO_F=ns=>[
-  'uniform vec2 uPx;uniform float uRadius,uIntensity,uProjScale,uDebug;varying vec2 vUv;',
+  'uniform vec2 uPx;uniform float uRadius,uIntensity,uProjScale,uDebug;uniform sampler2D tMask;varying vec2 vUv;',
   POST_COMMON,
   'void main(){',
   // 半分辨率像素的中心正好落在全分辨率纹素的交界上,最近邻取样会随机落到相邻两行之一(重建法线时会出现零向量)。
   // 这里统一挪到纹素中心,后面的取样也都量化到纹素中心。
   ' vec2 uvc=vUv+uPx*0.49;',
   ' vec3 P=posAt(uvc);float z=-P.z;',
+  ' float mc=texture2D(tMask,uvc).r;',   // 该像素属于"手里的枪"(1)还是"世界"(0)
   ' if(z>uProj.w*0.5){gl_FragColor=vec4(1.0);return;}',
   ' vec3 Pl=posAt(uvc-vec2(uPx.x,0.0)),Pr=posAt(uvc+vec2(uPx.x,0.0)),Pd=posAt(uvc-vec2(0.0,uPx.y)),Pu=posAt(uvc+vec2(0.0,uPx.y));',
   ' vec3 dx=abs(Pr.z-P.z)<abs(P.z-Pl.z)?Pr-P:P-Pl,dy=abs(Pu.z-P.z)<abs(P.z-Pd.z)?Pu-P:P-Pd;',
@@ -6948,6 +6949,7 @@ const SSAO_F=ns=>[
   '  float t=(float(i)+0.5)/float('+ns+'),a=a0+t*16.336,r=rad*sqrt(t);',
   '  vec2 suv=vUv+vec2(cos(a)*uProj.y/uProj.x,sin(a))*r;',
   '  suv=(floor(suv/uPx)+0.5)*uPx;',
+  '  if(abs(texture2D(tMask,suv).r-mc)>0.5)continue;',   // 枪与世界之间不互相投影(贴着墙开镜时,墙面与镜片里会被涂出一圈黑晕)
   '  vec3 v=posAt(suv)-P;float d=length(v);',
   '  occ+=max(0.0,dot(N,v)/max(d,1e-4)-0.1)*smoothstep(uRadius*1.3,uRadius*0.35,d);',
   ' }',
@@ -7056,14 +7058,15 @@ const FINAL_SHADER={
   ].join('\n')
 };
 const SHAFT_GAIN=0.009,SHAFT_NORM=0.2;
-const PIPE={ok:false,w:0,h:0,rtScene:null,rtAO:null,rtAO2:null,rtSH:null,rtSH2:null,rtComp:null,rtDist:null,ssao:null,blur:null,shaft:null,comp:null,bloom:null,final:null,proj:new THREE.Vector4(1,1,0.06,1800),debug:0,aoGain:1,shaftGain:SHAFT_GAIN};
+const VM_MASK_MAT=new THREE.MeshBasicMaterial({color:0xffffff,fog:false});   // 第一人称武器遮罩(纯白,不受光照/雾影响)
+const PIPE={ok:false,w:0,h:0,rtScene:null,rtAO:null,rtAO2:null,rtSH:null,rtSH2:null,rtComp:null,rtDist:null,rtMask:null,ssao:null,blur:null,shaft:null,comp:null,bloom:null,final:null,proj:new THREE.Vector4(1,1,0.06,1800),debug:0,aoGain:1,shaftGain:SHAFT_GAIN};
 function mkPass(frag,uniforms){
   const m=new THREE.ShaderMaterial({uniforms,vertexShader:POST_VS,fragmentShader:frag,depthTest:false,depthWrite:false});
   const q=new THREE.FullScreenQuad(m);   // r128 里 FullScreenQuad 挂在 THREE 根上,不在 THREE.Pass 下
   return {m,u:uniforms,render:r=>q.render(r)};
 }
 function disposePipe(){
-  for(const k of ['rtScene','rtAO','rtAO2','rtSH','rtSH2','rtComp','rtDist']){const t=PIPE[k];if(t){if(t.depthTexture)t.depthTexture.dispose();t.dispose();PIPE[k]=null;}}
+  for(const k of ['rtScene','rtAO','rtAO2','rtSH','rtSH2','rtComp','rtDist','rtMask']){const t=PIPE[k];if(t){if(t.depthTexture)t.depthTexture.dispose();t.dispose();PIPE[k]=null;}}
   if(PIPE.bloom&&PIPE.bloom.dispose)PIPE.bloom.dispose();
   for(const k of ['ssao','blur','shaft','comp','final'])if(PIPE[k]){PIPE[k].m.dispose();PIPE[k]=null;}
   PIPE.ok=false;composer=null;bloomPass=null;finalPass=null;
@@ -7087,8 +7090,9 @@ function setupComposer(){
   PIPE.rtSH=rt(hw,hh,THREE.UnsignedByteType);PIPE.rtSH2=rt(hw,hh,THREE.UnsignedByteType);
   PIPE.rtComp=rt(W,H,THREE.HalfFloatType,false);
   PIPE.rtDist=rt(hw,hh,THREE.HalfFloatType,false);
+  PIPE.rtMask=rt(W,H,THREE.UnsignedByteType,false);PIPE.rtMask.texture.minFilter=PIPE.rtMask.texture.magFilter=THREE.NearestFilter;   // 武器遮罩:全分辨率 + 最近邻(与深度纹素一一对应)
   const dTex=PIPE.rtScene.depthTexture,P=PIPE.proj;
-  PIPE.ssao=mkPass(SSAO_F(Q.ssao||8),{tDepth:{value:dTex},uProj:{value:P},uPx:{value:new THREE.Vector2(1/W,1/H)},uRadius:{value:1.1},uIntensity:{value:3.6},uProjScale:{value:1},uDebug:{value:0}});
+  PIPE.ssao=mkPass(SSAO_F(Q.ssao||8),{tDepth:{value:dTex},tMask:{value:PIPE.rtMask.texture},uProj:{value:P},uPx:{value:new THREE.Vector2(1/W,1/H)},uRadius:{value:1.1},uIntensity:{value:3.6},uProjScale:{value:1},uDebug:{value:0}});
   PIPE.blur=mkPass(BLUR_F,{tAO:{value:null},tDepth:{value:dTex},uProj:{value:P},uDir:{value:new THREE.Vector2()},uPx:{value:new THREE.Vector2(1/W,1/H)}});
   PIPE.shaft=mkPass(SHAFT_F(Q.shaft||10),{tDepth:{value:dTex},tShadow:{value:null},uShadowMatrix:{value:SUN.shadow.matrix},uCamWorld:{value:camera.matrixWorld},uProj:{value:P},uPx:{value:new THREE.Vector2(1/W,1/H)},
     uCamPos:{value:camera.position},uSunDir:{value:SUN_DIR},uTime:{value:0},uDensity:{value:1},uMaxDist:{value:75},uHasShadow:{value:0}});
@@ -7144,6 +7148,18 @@ function renderFrame(){
   r.setRenderTarget(P.rtScene);r.render(scene,camera);
   const blurPass=(src,dst,dx,dy)=>{P.blur.u.tAO.value=src.texture;P.blur.u.uDir.value.set(dx,dy);r.setRenderTarget(dst);P.blur.render(r);};
   if(Q.ssao){
+    // 第一人称武器遮罩:只画 layer 1(纯白)。SSAO 用它区分"手里的枪"与"世界",两者之间不互相投影 ——
+    // 否则贴着墙开镜时,墙面和镜片里会被 AO 涂出一圈黑晕。透明件(镜片 / 红点 / 枪口焰)不参与,免得把镜片里的世界也当成枪。
+    const lm=camera.layers.mask,om=scene.overrideMaterial,hid=[];
+    r.setClearColor(0x000000,1);r.setRenderTarget(P.rtMask);r.clear();
+    if(VM.visible){   // 陈列室等没有第一人称武器的场景:遮罩保持全黑
+      VM.traverse(o=>{if(o.isMesh&&o.visible&&o.material&&o.material.transparent){o.visible=false;hid.push(o);}});
+      camera.layers.set(1);scene.overrideMaterial=VM_MASK_MAT;
+      r.render(scene,camera);
+      camera.layers.mask=lm;scene.overrideMaterial=om;
+      for(const o of hid)o.visible=true;
+    }
+    r.setClearColor(FOG_COLOR,1);
     P.ssao.u.uDebug.value=P.debug>2.5?1:0;
     r.setRenderTarget(P.rtAO);P.ssao.render(r);
     if(P.debug<2.5){blurPass(P.rtAO,P.rtAO2,2/P.w,0);blurPass(P.rtAO2,P.rtAO,0,2/P.h);}
@@ -7226,7 +7242,7 @@ function resetPlayer(){
 }
 function updatePlayer(dt){
   const p=player;
-  const sens=0.0021*S.sens*(p.adsT>0.5?0.55:1);
+  const sens=0.0021*S.sens*Math.min(1,Math.tan(camera.fov*DEG/2)/Math.tan(S.fov*DEG/2));   // 开镜后按视野收窄比例降低灵敏度
   p.yaw-=mouse.dx*sens;p.pitch=clamp(p.pitch-mouse.dy*sens,-1.5,1.5);mouse.dx=mouse.dy=0;
   p.kick=lerp(p.kick,0,clamp(10*dt,0,1));p.shake=Math.max(0,p.shake-dt*2.2);
   p.crouch=!!(keys.KeyC||keys.ControlLeft);p.h=lerp(p.h,p.crouch?1.1:1.7,clamp(12*dt,0,1));
@@ -7619,6 +7635,7 @@ function wmats(){
   GM.sleeve = soft(PM.fabric(0x4d5866,{f:64,uv:8}),0.50);   // 衣袖:织物(哑光漆的袖管在近景只是一根光筒)
   GM.fab2   = soft(PM.paint(0x4d5866,{gloss:0.86,wear:0.10,edge:0.10}),0.30);   // 衣袖(哑光,中灰蓝)
   GM.lens   = PM.lens(0x0a1826);
+  GM.glass  = new THREE.MeshBasicMaterial({color:hdr(0x9fd8ff),transparent:true,opacity:0.08,depthWrite:false});   // 瞄具镜片:透明,开镜能看穿
   GM.glowC  = PM.glow(0x3fe0ff,2.6);
   GM.glowR  = PM.glow(0xff3020,3.2);
   GM.glowA  = PM.glow(0xffa63c,2.4);
@@ -7874,9 +7891,9 @@ function buildRifle(){
     kb.add(K.cyl(0.0032,0.006,8,0.0008),GM.steel,s*0.0245,-0.040,-0.030,0,0,Math.PI/2);
     kb.add(K.cyl(0.0032,0.006,8,0.0008),GM.steel,s*0.0245,-0.040,0.030,0,0,Math.PI/2);
   }
-  // 顶部机械照门(幽灵环)
-  kb.add(wbox(0.008,0.016,0.008,0.001),GM.steeld,0,0.058,0.016);
-  kb.add(K.torus(0.0075,0.0020,5,12),GM.dark,0,0.066,0.016,Math.PI/2,0,0);
+  // 顶部备用照门(折叠状态:压在机匣后段顶面,不伸进瞄具窗口)
+  kb.add(wbox(0.014,0.005,0.020,0.0015),GM.steeld,0,0.0515,0.034);
+  kb.add(wbox(0.010,0.003,0.006,0.001),GM.dark,0,0.0545,0.040);
   // 弹匣井散热槽
   for(let i=0;i<4;i++)kb.add(wbox(0.003,0.016,0.006,0.001),GM.steeld,0.0225,-0.030,0.020-i*0.014);
   // 护木散热片
@@ -7887,18 +7904,21 @@ function buildRifle(){
   const d1=kitDecal('n07',0.024,{x:0.0247,y:0.016,z:0.058,ry:Math.PI/2});if(d1)B.add(d1);
   const d2=kitDecal('logo3',0.046,{x:-0.0247,y:0.020,z:-0.030,ry:-Math.PI/2});if(d2)B.add(d2);
   const d3=kitDecal('barcode',0.034,{x:0.0247,y:-0.012,z:-0.052,ry:Math.PI/2});if(d3)B.add(d3);
-  // —— 全息瞄具 ——
+  // —— 全息瞄具(开镜要能真正看穿:窗口加大、镜筒缩短、镜片透明;原先后端正中横着一根挡条,镜片也不透明)——
+  // K.prism 的倒角 b 必须小于"壁厚的一半":端面按 b 内缩(外轮廓)/外扩(孔洞),一旦孔比外轮廓还大,
+  // 三角剖分就会失效、孔被整块填实 —— 表现就是开镜后瞄具是一块实心盒子(第一版 46×54 / 孔 34×40 / b=4mm 正是如此)。
+  // 参数可用 _build/holo.mjs 离线自检(端面三角形面积 = 外轮廓 - 孔,且孔内采样点 0 覆盖)。
   const ok=new KB();
-  ok.add(K.prism(K.rrect(0.040,0.048,0.006,3),0.070,0.004,[K.rrect(0.023,0.030,0.004,3)]),GM.dark,0,0.084,0.002);
-  ok.add(wprism(0.028,0.012,0.048,0.003,0.002),GM.body2,0,0.056,0.002);
-  ok.add(cylZ(0.0152,0.003,16,0.0008),GM.lens,0,0.084,-0.031);
-  ok.add(K.torus(0.0152,0.0014,5,18),GM.steeld,0,0.084,-0.029);
-  ok.add(wbox(0.040,0.010,0.012,0.002),GM.dark,0,0.084,0.034);
+  ok.add(K.prism(K.rrect(0.056,0.064,0.007,3),0.044,0.002,[K.rrect(0.044,0.052,0.004,3)]),GM.dark,0,0.084,0.000);     // 镜筒(壁厚 6mm,倒角 2mm)
+  ok.add(wprism(0.030,0.012,0.050,0.003,0.002),GM.body2,0,0.054,0.000);                                                // 底座
+  ok.add(K.prism(K.rrect(0.050,0.058,0.005,3),0.002,0.0006,[K.rrect(0.044,0.052,0.004,3)]),GM.steel,0,0.084,0.0225);  // 后端内沿(亮金属,勾出窗口轮廓)
+  ok.add(K.prism(K.rrect(0.050,0.058,0.005,3),0.003,0.0008,[K.rrect(0.044,0.052,0.004,3)]),GM.steeld,0,0.084,-0.0230); // 前端内沿
+  ok.add(K.plate(0.046,0.054,0.001,0.005,0),GM.glass,0,0.084,-0.014);                                                   // 镜片(透明;背面剔除,开镜只叠一层淡色)
+  ok.add(wbox(0.050,0.005,0.014,0.002),GM.dark,0,0.1175,0.010);                                                         // 顶部护檐
   bake(B,ok);
-  const rk=new KB();
-  rk.add(K.torus(0.0046,0.0010,4,16),GM.glowR,0,0.084,-0.0275);
-  rk.add(K.cyl(0.0013,0.0013,6,0.0003),GM.glowR,0,0.084,-0.0275,Math.PI/2,0,0);
-  bake(B,rk);
+  // 红点:独立网格,只在开镜时淡入,位置在镜片中心(开镜时正对屏幕中心)
+  const ret=new THREE.Mesh(cylZ(0.0009,0.0004,14,0.0001),new THREE.MeshBasicMaterial({color:hdr(0xff0a04,3.0),transparent:true,opacity:0,depthWrite:false}));
+  ret.position.set(0,0.084,-0.0135);ret.frustumCulled=false;ret.renderOrder=7;B.add(ret);P.reticle=ret;
   // —— 拉机柄 / 枪栓(会动) ——
   const bolt=new THREE.Group();B.add(bolt);
   const bk=new KB();
@@ -7933,8 +7953,8 @@ function buildRifle(){
   tr.position.set(0,-0.048,-0.006);P.trigger=tr;
   // —— 枪口节点 ——
   const mz=new THREE.Object3D();mz.position.set(0,0,-0.625);B.add(mz);rig.muzzle=mz;
-  rig.sight=new THREE.Vector3(0,0.084,-0.0275);
-  rig.ads=new THREE.Vector3(0,-0.084,-0.2725);
+  rig.sight=new THREE.Vector3(0,0.084,-0.022);
+  rig.ads=new THREE.Vector3(0,-0.084,-0.235);   // 开镜:窗口中心对准屏幕中心,镜筒拉近到 0.21m,窗口约占屏高 28%
   rig.hip=new THREE.Vector3(0.115,-0.048,-0.315);
   // 换弹时左手抓弹匣的位移/旋转
   rig.grabP=new THREE.Vector3(0.004,0.120,0.030);
@@ -8032,11 +8052,14 @@ function buildPistol(){
   for(let i=0;i<6;i++){sk.add(wbox(0.004,0.020,0.006,0.001),GM.dark,0.0162,0.010,0.040+i*0.010);
     sk.add(wbox(0.004,0.020,0.006,0.001),GM.dark,-0.0162,0.010,0.040+i*0.010);}
   sk.add(wbox(0.006,0.024,0.044,0.001),GM.dark,0.0158,0.008,-0.010);
-  // 照门 / 准星
-  sk.add(wbox(0.013,0.007,0.009,0.002),GM.steeld,0,0.036,0.074);
-  sk.add(wbox(0.004,0.008,0.007,0.001),GM.glowR,0,0.040,0.074);
-  sk.add(wbox(0.005,0.009,0.007,0.002),GM.steeld,0,0.036,-0.082);
-  sk.add(wbox(0.003,0.004,0.003,0.0008),GM.glowW,0,0.041,-0.084);
+  // 照门(缺口式:底座 + 两侧立柱,中间留出缺口,开镜时透过缺口看准星)/ 准星。视线高度 y=0.0445
+  sk.add(wbox(0.016,0.004,0.009,0.001),GM.steeld,0,0.035,0.074);
+  for(const s of [-1,1]){
+    sk.add(wbox(0.0038,0.0092,0.009,0.001),GM.steeld,s*0.0053,0.0416,0.074);        // 立柱(顶 0.0462)
+    sk.add(wbox(0.0022,0.0022,0.001,0.0004),GM.glowR,s*0.0053,0.0435,0.0785);     // 立柱上的红色光纤点
+  }
+  sk.add(wbox(0.0035,0.0125,0.007,0.001),GM.steeld,0,0.03925,-0.082);              // 准星柱(顶 0.0455)
+  sk.add(wbox(0.003,0.003,0.003,0.0008),GM.glowW,0,0.0445,-0.086);                // 准星白点(正对视线)
   // 裸露线圈 / 电容散热片
   for(let i=0;i<3;i++)sk.add(K.torus(0.0150,0.0030,6,16),GM.steeld,0,0.010,-0.098-i*0.011);
   sk.add(K.torus(0.0150,0.0016,6,16),GM.glowC,0,0.010,-0.104);
@@ -8074,8 +8097,8 @@ function buildPistol(){
   tr.position.set(0,-0.040,0.012);P.trigger=tr;
   // —— 枪口 ——
   const mz=new THREE.Object3D();mz.position.set(0,0.010,-0.145);B.add(mz);rig.muzzle=mz;
-  rig.sight=new THREE.Vector3(0,0.040,0.074);
-  rig.ads=new THREE.Vector3(0,-0.040,-0.290);
+  rig.sight=new THREE.Vector3(0,0.0445,0.074);
+  rig.ads=new THREE.Vector3(0,-0.0445,-0.290);
   rig.hip=new THREE.Vector3(0.118,-0.068,-0.340);
   rig.grabP=new THREE.Vector3(0.014,-0.084,-0.014);
   rig.grabR=new THREE.Vector3(-0.25,0.30,0.10);
@@ -8382,8 +8405,9 @@ function applyPose(rig,p,dt){
     rx-=0.34*s;ry+=0.24*s;rz+=0.10*s;py-=0.026*s;pz+=0.04*s;
   }
   rx+=spr*0.12;ry-=spr*0.42;rz+=spr*0.30;py-=spr*0.052;px-=spr*0.028;pz+=spr*0.06;
-  // 持枪基准角:枪口略向内收,避免笔直穿出画面
-  ry+=(rig.baseYaw||0.035);rx+=0.015;
+  // 持枪基准角:枪口略向内收,避免笔直穿出画面;开镜时归零,保证瞄具轴线与相机轴线重合(否则缺口与准星会错开)
+  const hy=1-e;
+  ry+=(rig.baseYaw||0.035)*hy;rx+=0.015*hy;
   gx.x+=px;gx.y+=py;gx.z+=pz;
   rig.group.rotation.set(rx,ry,rz);
   // 手臂
@@ -8493,13 +8517,17 @@ function updateViewModel(dt){
   const sw=1-WSWITCH;
   g.position.y-=sw*0.16;g.position.z+=sw*0.05;
   g.rotation.x+=sw*0.55;g.rotation.y-=sw*0.40;
-  if(prox>0.001){
-    g.position.z+=prox*0.16;g.position.x-=prox*0.02;
-    g.rotation.x+=prox*0.30;g.rotation.y-=prox*0.22;
+  // 贴墙收枪:开镜时不收(否则瞄具会被推到相机跟前、被近裁剪面切碎),宁可枪管插进墙里也要保证窗口可用
+  const pk=prox*(1-ads);
+  if(pk>0.001){
+    g.position.z+=pk*0.16;g.position.x-=pk*0.02;
+    g.rotation.x+=pk*0.30;g.rotation.y-=pk*0.22;
   }
   flashUpdate(rig,dt);
   billboardFlash(rig);
-  const fov=lerp(S.fov+(spr?5:0),S.fov*0.62,ads);
+  if(rig.parts.reticle)rig.parts.reticle.material.opacity=clamp((ads-0.3)/0.5,0,1);
+  // 开镜放大:步枪红点镜 2.3 倍(FOV×0.5),手枪机械瞄具 1.5 倍
+  const fov=lerp(S.fov+(spr?5:0),S.fov*(rig.kind==='pistol'?0.68:0.5),ads);
   if(Math.abs(camera.fov-fov)>0.02){camera.fov=lerp(camera.fov,fov,clamp(14*dt,0,1));camera.updateProjectionMatrix();updScale();}
   vmKick=lerp(vmKick,0,clamp(18*dt,0,1));
 }
