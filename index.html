@@ -2001,7 +2001,8 @@ function kitStatic(kb,px,py,pz,rx,ry,rz,sx,sy,sz){
   const M=(px===undefined&&rx===undefined&&sx===undefined)?null:kMat(px,py,pz,rx,ry,rz,sx,sy,sz);
   for(const {geo,mat} of kb.bake()){
     const b=bget(mat),p=geo.attributes.position,n=geo.attributes.normal,u=geo.attributes.uv,w=geo.attributes.aWear;
-    if(!b.wr)b.wr=[];
+    if(!b.rng)b.rng=[];
+    const w0=b.pos.length/3,wr=[];
     let flip=false;if(M){_kN3.getNormalMatrix(M);flip=M.determinant()<0;}
     for(let i=0;i<p.count;i++){
       let j=i;if(flip){const t=i%3;j=i+(t===0?1:t===1?-1:0);}
@@ -2009,8 +2010,9 @@ function kitStatic(kb,px,py,pz,rx,ry,rz,sx,sy,sz){
       b.pos.push(_kV.x,_kV.y,_kV.z);
       _kV.fromBufferAttribute(n,i);if(M)_kV.applyMatrix3(_kN3).normalize();
       b.nor.push(_kV.x,_kV.y,_kV.z);
-      b.uv.push(u.getX(i),u.getY(i));b.wr.push(w.getX(i));
+      b.uv.push(u.getX(i),u.getY(i));wr.push(w?w.getX(i):0);
     }
+    b.rng.push([w0,wr]);
   }
 }
 // ---- 实例化:模板的每个零件/材质生成一个 InstancedMesh。list:[[x,y,z,rx,ry,rz,s],...] ----
@@ -2588,7 +2590,8 @@ function pushQuad(b,ax,ay,az,bx,by,bz,cx,cy,cz,dx,dy,dz,nx,ny,nz,u0,v0,u1,v1){
   b.uv.push(u0,v0,u1,v0,u1,v1,u0,v0,u1,v1,u0,v1);
 }
 function addCollider(x0,y0,z0,x1,y1,z1,o){
-  colliders.push({x0,y0,z0,x1,y1,z1,off:false,noNav:!!(o&&o.noNav),gate:!!(o&&o.gate),pod:!!(o&&o.pod)});
+  const c={x0,y0,z0,x1,y1,z1,off:false,noNav:!!(o&&o.noNav),gate:!!(o&&o.gate),pod:!!(o&&o.pod)};
+  colliders.push(c);return c;
 }
 function addBox(mat,x0,y0,z0,x1,y1,z1,o){
   o=o||{};const b=bget(mat),ut=o.ut||1,vt=o.vt||1,uo=o.uo||0,vo=o.vo||0,w=x1-x0,d=z1-z0,h=y1-y0;
@@ -2619,6 +2622,12 @@ function flushStatic(){
     g.setAttribute('position',new THREE.Float32BufferAttribute(b.pos,3));
     g.setAttribute('normal',new THREE.Float32BufferAttribute(b.nor,3));
     g.setAttribute('uv',new THREE.Float32BufferAttribute(b.uv,2));
+    // kitStatic 记录了若干段顶点区间及其棱边磨损量(aWear);kit 材质的着色器靠它露出倒角裸金属
+    if(b.rng){
+      const n=b.pos.length/3,a=new Float32Array(n);
+      for(const r of b.rng){const s=r[0],w=r[1];for(let i=0;i<w.length;i++)a[s+i]=w[i];}
+      g.setAttribute('aWear',new THREE.BufferAttribute(a,1));
+    }
     const m=new THREE.Mesh(g,mat),lit=!mat.isMeshBasicMaterial;
     m.castShadow=lit;m.receiveShadow=lit;m.matrixAutoUpdate=false;scene.add(m);
   }
@@ -2675,7 +2684,7 @@ const RELAY_DEF=[{id:'A',name:'中继 A · 夜市',pos:[40,0,-41]},{id:'B',name:
 const EXTRACT={x:40,z:40,r:7.2,name:'撤离点 · 停机坪'};
 const SPAWN_PTS=[[-18,-58],[-50,-16],[58,-41],[60,40],[-24,60],[0,-62],[-62,0],[62,0],[41,-56],[-36,60],[33,56],[-16,-40]];
 const PODS=[[-30,28,0,2],[-30,31.2,0,1],[-44,26,0,1],[-50,34,1,1],[-50,41,1,1],[-34,48,0,1],[-46,52,0,2],[-46,55.2,0,1],[-26,54,1,1],[-36,36,1,1],[-52,60,0,1],[-30,40,0,1]];
-const PICKUP_DEF=[['ammo',3.5,48],['ammo',-12,-12],['ammo',41,-28],['ammo',-30,-36,3],['ammo',-26,46],['ammo',30,24],['health',-8,12],['health',41,-52],['health',-46,-30,3],['health',-52,26],['health',34,44]];
+const PICKUP_DEF=[['ammo',3.5,48],['ammo',-12,-12],['ammo',41,-28],['ammo',-30,-36,3],['ammo',-26,46],['ammo',32.5,24],['health',-8,12],['health',41,-52],['health',-46,-30,3],['health',-52,26],['health',34,44]];
 const relays=[],pickups=[],gateCols=[];
 let FENCE=null,extractBeam=null,extractRing=null;
 
@@ -2695,9 +2704,20 @@ function addAd(x,y,z,ry,w,h){
   mesh.position.set(x,y,z);mesh.rotation.y=ry;mesh.scale.set(w,h,1);scene.add(mesh);return mesh;
 }
 function faceOpen(x,z){
-  if(Math.abs(x)>64||Math.abs(z)>64)return false;
+  if(Math.abs(x)>135||Math.abs(z)>135)return false;
   for(const c of colliders){if(c.y1>1&&c.y0<1.5&&x>c.x0-0.5&&x<c.x1+0.5&&z>c.z0-0.5&&z<c.z1+0.5)return false;}
   return true;
+}
+// 玩家可活动的范围:中心区 + 四条大道 + 外围新街区(29_districts.js 追加)。位置落在所有矩形之外时夹回最近的矩形
+let PLAY_RECTS=[[-65.4,-65.4,65.4,65.4]];
+function clampPlay(p){
+  for(let i=0;i<PLAY_RECTS.length;i++){const r=PLAY_RECTS[i];if(p.x>=r[0]&&p.x<=r[2]&&p.z>=r[1]&&p.z<=r[3])return;}
+  let best=1e18,bx=p.x,bz=p.z;
+  for(let i=0;i<PLAY_RECTS.length;i++){
+    const r=PLAY_RECTS[i],x=clamp(p.x,r[0],r[2]),z=clamp(p.z,r[1],r[3]),d=(x-p.x)*(x-p.x)+(z-p.z)*(z-p.z);
+    if(d<best){best=d;bx=x;bz=z;}
+  }
+  p.x=bx;p.z=bz;
 }
 
 // ---------- 建筑 ----------
@@ -2875,7 +2895,7 @@ function buildTerrace(){
 function buildYard(){
   PODS.forEach(([x,z,rot,n],i)=>{for(let k=0;k<n;k++)pod(x,z,rot,k,i+k);});
   barrier(-36,30,0);barrier(-44,36,1);barrier(-34,44,0);barrier(-46,46,0);barrier(-38,50,1);barrier(-24,30,1);
-  crate(-28,34,1.2);crate(-27,35.4,1.0);crate(-52,46,1.4);crate(-33,56,1.2);crate(-42,58,1.0);crate(-22,44,1.1);
+  crate(-28,34,1.2);crate(-27,35.4,1.0);crate(-52,46,1.4);crate(-33,56,1.2);crate(-42,58,1.0);crate(-20.9,47.4,1.1);
   vending(-21,26,-Math.PI/2);
   for(const [x,z] of [[-22,60],[-54,24]]){planter(x,z,2.4);tree(x,z,0.95,0.7);}
 }
@@ -2967,7 +2987,7 @@ function buildSkyline(){
   // 远景只做"有层次的天际线":数量与高度都压住,保证街道上平视时上半屏是蓝天
   for(let i=0;i<130;i++){
     const ang=R()*TAU,rad=110+R()*R()*520+ (i<40?40:0),x=Math.cos(ang)*rad,z=Math.sin(ang)*rad;
-    if(Math.abs(x)<92&&Math.abs(z)<92)continue;
+    if(Math.abs(x)<150&&Math.abs(z)<150)continue;      // 地图拓宽后外圈到 ±132,远景再往外退
     const w=rr(16,44),d=rr(16,44),h=rr(30,80)+rad*rr(0.04,0.2);
     addBox(M.far,x-w/2,0,z-d/2,x+w/2,h,z+d/2,{ut:16,vt:32,uo:ri(0,15),vo:ri(0,15),collide:false,noTop:true});
     if(R()<0.5)addBox(M.far,x-w*0.3,h,z-d*0.3,x+w*0.3,h+rr(14,44),z+d*0.3,{ut:16,vt:32,collide:false,noTop:true});
@@ -2991,15 +3011,15 @@ function rayBox(ox,oy,oz,dx,dy,dz,b){
   if(Math.abs(dz)<1e-9){if(oz<b.z0||oz>b.z1)return -1;}else{a=(b.z0-oz)/dz;c=(b.z1-oz)/dz;if(a>c){const t=a;a=c;c=t;}if(a>t0){t0=a;ax=2;}if(c<t1)t1=c;if(t0>t1)return -1;}
   _rb.ax=ax;return t0;
 }
-const _hit={t:0,nx:0,ny:0,nz:0};
+const _hit={t:0,nx:0,ny:0,nz:0,box:null};
 function rayWorld(o,d,maxT){
-  let best=maxT,found=false;
+  let best=maxT,found=false;_hit.box=null;
   for(let i=0;i<colliders.length;i++){
     const b=colliders[i];if(b.off)continue;
     const t=rayBox(o.x,o.y,o.z,d.x,d.y,d.z,b);
-    if(t>=0&&t<best){best=t;found=true;_hit.nx=_hit.ny=_hit.nz=0;if(_rb.ax===0)_hit.nx=d.x>0?-1:1;else if(_rb.ax===1)_hit.ny=d.y>0?-1:1;else _hit.nz=d.z>0?-1:1;}
+    if(t>=0&&t<best){best=t;found=true;_hit.box=b;_hit.nx=_hit.ny=_hit.nz=0;if(_rb.ax===0)_hit.nx=d.x>0?-1:1;else if(_rb.ax===1)_hit.ny=d.y>0?-1:1;else _hit.nz=d.z>0?-1:1;}
   }
-  if(d.y<-1e-6){const t=-o.y/d.y;if(t>=0&&t<best){best=t;found=true;_hit.nx=0;_hit.ny=1;_hit.nz=0;}}
+  if(d.y<-1e-6){const t=-o.y/d.y;if(t>=0&&t<best){best=t;found=true;_hit.box=null;_hit.nx=0;_hit.ny=1;_hit.nz=0;}}
   if(!found)return null;_hit.t=best;return _hit;
 }
 const _ld=new THREE.Vector3(),_lo=new THREE.Vector3();
@@ -3008,6 +3028,12 @@ function groundAt(x,z,r,y){
   let g=0;const k=r*0.6;
   for(let i=0;i<colliders.length;i++){const b=colliders[i];if(b.off)continue;if(b.y1<=y+0.56&&b.y1>g&&x+k>b.x0&&x-k<b.x1&&z+k>b.z0&&z-k<b.z1)g=b.y1;}
   return g;
+}
+// 头顶最低的盒底(盒底不低于 y);没有则返回一个很大的数。用于楼板 / 楼梯底的天花板检测
+function ceilAt(x,z,r,y){
+  let c=1e9;const k=r*0.6;
+  for(let i=0;i<colliders.length;i++){const b=colliders[i];if(b.off)continue;if(b.y0>=y&&b.y0<c&&x+k>b.x0&&x-k<b.x1&&z+k>b.z0&&z-k<b.z1)c=b.y0;}
+  return c;
 }
 function collideXZ(p,r,h){
   let hit=false;
@@ -3022,7 +3048,7 @@ function collideXZ(p,r,h){
   }
   return hit;
 }
-const NAV={cs:2,n:70,ox:-70,oz:-70,g:null,a:null};
+const NAV={cs:2,n:122,ox:-122,oz:-122,g:null,a:null};
 function buildNav(){
   const n=NAV.n,g=new Uint8Array(n*n),a=new Uint8Array(n*n),cs=NAV.cs;
   for(let iz=0;iz<n;iz++)for(let ix=0;ix<n;ix++){
@@ -3038,7 +3064,7 @@ function buildNav(){
 function cellOf(x,z){const n=NAV.n;return clamp(Math.floor((z-NAV.oz)/2),0,n-1)*n+clamp(Math.floor((x-NAV.ox)/2),0,n-1);}
 function blocked(grid,x,z){return grid[cellOf(x,z)]===1;}
 function gridClear(grid,x0,z0,x1,z1){const d=Math.hypot(x1-x0,z1-z0),n=Math.ceil(d/0.8);for(let i=1;i<n;i++){const t=i/n;if(blocked(grid,x0+(x1-x0)*t,z0+(z1-z0)*t))return false;}return true;}
-const _ng=new Float32Array(4900),_nf=new Float32Array(4900),_from=new Int32Array(4900),_st=new Uint8Array(4900),_heap=[];
+const _ng=new Float32Array(14884),_nf=new Float32Array(14884),_from=new Int32Array(14884),_st=new Uint8Array(14884),_heap=[];
 function heapPush(i){const h=_heap;h.push(i);let k=h.length-1;while(k>0){const p=(k-1)>>1;if(_nf[h[p]]<=_nf[h[k]])break;const t=h[p];h[p]=h[k];h[k]=t;k=p;}}
 function heapPop(){const h=_heap,top=h[0],last=h.pop();if(h.length){h[0]=last;let k=0;for(;;){const l=k*2+1,r=l+1;let m=k;if(l<h.length&&_nf[h[l]]<_nf[h[m]])m=l;if(r<h.length&&_nf[h[r]]<_nf[h[m]])m=r;if(m===k)break;const t=h[m];h[m]=h[k];h[k]=t;k=m;}}return top;}
 function nearestFree(grid,ix,iz){
@@ -3056,7 +3082,7 @@ function astar(grid,sx,sz,tx,tz){
   _ng.fill(1e9);_st.fill(0);_heap.length=0;
   const tix=t%n,tiz=(t/n)|0;_ng[s]=0;_nf[s]=0;_from[s]=-1;heapPush(s);
   let found=false,it=0;
-  while(_heap.length&&it++<7000){
+  while(_heap.length&&it++<22000){
     const c=heapPop();if(_st[c])continue;_st[c]=1;if(c===t){found=true;break;}
     const cx=c%n,cz=(c/n)|0;
     for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
@@ -3076,13 +3102,21 @@ function astar(grid,sx,sz,tx,tz){
 // ---------- 组装关卡 ----------
 function buildLevel(){
   buildGround();
-  for(const b of BLD)building(b[0],b[1],b[2],b[3],b[4],{f:b[5],ring:b[6]});
+  for(const b of BLD){
+    if(b.hollow||b.skip)continue;               // 可进入大楼由 28_vert.js 自建;被跳过的门楼见 29_districts.js
+    const o=building(b[0],b[1],b[2],b[3],b[4],{f:b[5],ring:b[6]});
+    // 屋顶能爬梯子上去:屋面板要有碰撞(屋面设备由 scatterRoofDetails 补碰撞盒)
+    if(b.roof){o.roof=true;o.lad=b.lad;addCollider(b[0]-0.25,b[4],b[2]-0.25,b[1]+0.25,b[4]+0.5,b[3]+0.25);}
+  }
   for(const b of BLDS)decorate(b);
   buildPlaza();buildMarket();buildTerrace();buildYard();buildPad();buildAvenue();buildSkyline();
   for(const d of RELAY_DEF)buildRelay(d);
+  // 地图拓宽(29_districts.js)与垂直交通(28_vert.js)要先于道具散布:它们会 occ() 占位,避免道具摆进楼梯间/电梯井
+  buildDistricts();buildVerticals();
   // 场景细节道具(22_props.js 提供 scatterProps;没有该文件时跳过)
   if(typeof scatterProps==='function')scatterProps();
   flushStatic();
+  brkFlush();            // 可破坏物 / 可推动道具的实例网格(27_break.js)
   buildPickups();
   buildNav();
 }
@@ -3486,7 +3520,7 @@ function decorate(b){
   if(h>13&&R()<0.8){
     const iw=rr(2,5),id=rr(2,5),hh=rr(4,9)+(h>26?rr(0,7):0);
     const uo=ri(0,7),vo=ri(0,7);        // 保持随机数消耗一致
-    uw=iw;ud=id;uh=hh;hasUpper=true;
+    uw=iw;ud=id;uh=hh;hasUpper=!b.roof;      // 屋顶要能爬上去:不加上层体块(随机数消耗保持不变)
   }
   if(hasUpper){
     // 上层体块:核心 + 服务核心立面 + 屋面
@@ -3494,7 +3528,7 @@ function decorate(b){
     addBox(M.roof,x0+uw-0.25,h+uh,z0+ud-0.25,x1-uw+0.25,h+uh+0.5,z1-ud+0.25,{collide:false});
     fxServiceBlock(x0+uw,x1-uw,z0+ud,z1-ud,h,h+uh,b);
     b.top=h+uh;
-  }else if(!b.ring){
+  }else if(!b.ring&&!b.roof){
     // 没有上层体块时,主屋面上加机房 / 楼梯间
     const pw=Math.min(4.0,w*0.38),pd=Math.min(3.6,d*0.38);
     if(pw>1.6&&pd>1.6){
@@ -3506,7 +3540,8 @@ function decorate(b){
   if(!b.ring){
     const shopIdx=ri(0,2);              // 与原实现同样消耗随机数
     const band37=M.band[ri(0,4)];       // 与原实现同样消耗随机数
-    if(R()<0.7)addBox(M.leaf,x0+0.5,h+0.5,z0+0.5,x1-0.5,h+0.52,z1-0.5,{collide:false});
+    const leafOn=R()<0.7;             // 与原实现同样消耗随机数
+    if(leafOn&&!b.roof)addBox(M.leaf,x0+0.5,h+0.5,z0+0.5,x1-0.5,h+0.52,z1-0.5,{collide:false});
     const midOn=R()<0.5;                // 与原实现同样消耗随机数
     const bandMid=M.band[ri(0,4)];      // 与原实现同样消耗随机数
     // 中段彩色饰带:只跨窗洞,不压框架柱
@@ -4104,8 +4139,7 @@ function propBusShelter(b){
   }
   b.add(K.box(3.10,0.10,1.40,0.014),MX.body,0,2.46,0);
   b.add(K.box(3.16,0.04,1.46,0.008),MX.teal,0,2.53,0);
-  b.add(K.box(3.00,1.90,0.03,0.005),MX.glass,0,1.30,-0.66);
-  b.add(K.box(0.03,1.90,1.20,0.005),MX.glass,-1.48,1.30,0);
+  // 两块玻璃(背板 / 侧板)改由 27_break.js 的 brkShelterGlass 生成:可被打碎
   b.add(K.box(2.00,0.05,0.36,0.008),MX.bark,0,0.55,0.42);
   for(const x of [-0.8,0.8]){
     b.add(K.box(0.07,0.52,0.07,0.008),MX.steelD,x,0.28,0.42);
@@ -4510,6 +4544,8 @@ function barrier(x,z,rot){
 function crate(x,z,s,y){
   initPropMats();
   y=y||0;s=s||1.2;
+  // 可破坏 / 可被打飞的货箱(27_break.js);道具库缺席时退回静态合批
+  if(typeof brkAdd==='function'&&brkAdd('crate',x,y,z,prr(0,TAU),{s:s/1.2})){bump('crate',1);return;}
   const b=new KB();
   const h=s/2;
   b.add(K.box(s*0.94,s*0.94,s*0.94,0.018),MX.body,0,h,0);
@@ -4570,6 +4606,8 @@ function propHoverCar(b,ci){
 }
 function hoverCar(x,z,ry,ci){
   initPropMats();
+  // 可被打爆的悬浮车(27_break.js)
+  if(typeof brkAdd==='function'&&brkAdd('car'+((ci||0)%6),x,0,z,ry||0)){bump('hovercar',1);return;}
   const b=new KB();
   propHoverCar(b,ci);
   kitStatic(b,x,0,z,0,ry||0,0);
@@ -4702,21 +4740,21 @@ function scatterAlleyProps(){
           const px=bd.ax==='x'?s*off:Math.sign(t)*t;
           const pz=bd.ax==='x'?t:s*off;
           if(!free(px,pz,0.85)||reserved(px,pz,0.8))continue;
-          const ry=prr(0,TAU);
+          const ry=prr(0,TAU),cy=Math.cos(ry),sy=Math.sin(ry);
+          occ(px,pz,1.1);bump('alley_'+k,1);
+          // 油桶 / 货箱 / 垃圾桶交给 27_break.js:可被打爆、打飞
+          if(k==='drum'){brkProp('drum',px,0,pz,ry);brkProp('drum',px+0.62*cy+0.1*sy,0,pz-0.62*sy+0.1*cy,ry+1.3);continue;}
+          if(k==='crate'){brkAdd('box',px,0,pz,ry);brkAdd('box',px,0.72,pz,ry+0.5);continue;}
+          if(k==='bin'){brkProp('bin',px,0,pz,ry);continue;}
           const bk=new KB();
           if(k==='pallet'){propPallet(bk);propPallet(bk,0,0.17,0);}
-          else if(k==='drum'){propDrum(bk);propDrum(bk,0.62,0,0.1);}
-          else if(k==='crate'){propCargoBox(bk);propCargoBox(bk,0,0.72,0.12);}
-          else if(k==='bin')propBin(bk);
           else if(k==='pipe')propPipeRack(bk,3.2);
           else if(k==='rubble')propRubble(bk);
           else propAC(bk);
           kitStatic(bk,px,0,pz,0,ry,0);
-          occ(px,pz,1.1);
-          bump('alley_'+k,1);
           // 小碰撞:不挡寻路,但玩家能撞上
           const rr=k==='pipe'?1.4:0.45;
-          addCollider(px-rr,0,pz-rr,px+rr,k==='drum'?0.86:1.0,pz+rr,{noNav:true});
+          addCollider(px-rr,0,pz-rr,px+rr,1.0,pz+rr,{noNav:true});
         }
       }
     }
@@ -4774,12 +4812,11 @@ function faceClear(f){
   return true;
 }
 function scatterWallDetails(){
-  let bi=0;
-  for(const b of BLD){
-    if(b[6]){bi++;continue;}
-    const x0=b[0],x1=b[1],z0=b[2],z1=b[3],h=b[4];
+  for(const b of BLDS){
+    if(b.ring||b.plain)continue;                 // b.plain:外排临大道的楼只做立面,不挂墙面设备(控制三角面)
+    const x0=b.x0,x1=b.x1,z0=b.z0,z1=b.z1,h=b.h;
     // 立面登记表(21_facade.js 提供):沿面方向的实心框架柱位置,让墙面设备优先贴在实墙上
-    const reg=(typeof FXR!=='undefined')?FXR[bi]:null;
+    const reg=(typeof FXR!=='undefined')?FXR[BLDS.indexOf(b)]:null;
     const faces=[
       {n:[0,1],c:[(x0+x1)/2,z1],len:x1-x0,ax:[1,0],fi:0},
       {n:[0,-1],c:[(x0+x1)/2,z0],len:x1-x0,ax:[1,0],fi:1},
@@ -4825,17 +4862,36 @@ function scatterWallDetails(){
         s+=tab.w+prr(1.0,2.6);
       }
     }
-    bi++;
   }
 }
 
 // ---------------------------------------------------------------- 布置:屋顶
 const ROOFBIG=['cool','hvac','solar','tank','vent','vent','pipe','ant'];
+// 合批器的局部包围盒 → 世界轴对齐包围盒(只考虑绕 Y 旋转),给能走上去的屋顶设备补碰撞盒
+function kitAABB(kb,px,py,pz,ry){
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;
+  const v=new THREE.Vector3();
+  for(const l of kb.b.values())for(const it of l){
+    const p=it.g.attributes.position;
+    for(let i=0;i<p.count;i++){
+      v.fromBufferAttribute(p,i);if(it.m)v.applyMatrix4(it.m);
+      if(v.x<x0)x0=v.x;if(v.x>x1)x1=v.x;if(v.y<y0)y0=v.y;if(v.y>y1)y1=v.y;if(v.z<z0)z0=v.z;if(v.z>z1)z1=v.z;
+    }
+  }
+  const c=Math.cos(ry||0),s=Math.sin(ry||0);let wx0=1e9,wx1=-1e9,wz0=1e9,wz1=-1e9;
+  for(const [x,z] of [[x0,z0],[x1,z0],[x0,z1],[x1,z1]]){
+    const X=x*c+z*s,Z=-x*s+z*c;
+    if(X<wx0)wx0=X;if(X>wx1)wx1=X;if(Z<wz0)wz0=Z;if(Z>wz1)wz1=Z;
+  }
+  return [px+wx0,py+y0,pz+wz0,px+wx1,py+y1,pz+wz1];
+}
 function scatterRoofDetails(){
-  for(const b of BLD){
-    if(b[6])continue;
-    const x0=b[0],x1=b[1],z0=b[2],z1=b[3],h=b[4];
-    const info=roofInfo(x0,z0,x1,z1,h);
+  for(const b of BLDS){
+    if(b.ring||b.plain||b.dist)continue;           // b.dist:外圈街区的楼从地面看不到屋顶,不放屋面设备(省三角面)
+    const x0=b.x0,x1=b.x1,z0=b.z0,z1=b.z1,h=b.h;
+    // b.roof:屋顶是平的(没有上层体块),屋面设备要挡人,梯子顶留出落脚点
+    const info=b.roof?{top:h+0.5,inner:null}:roofInfo(x0,z0,x1,z1,h);
+    const lx=b.roof?b.lad[0]-b.lad[2]*0.6:0,lz=b.roof?b.lad[1]-b.lad[3]*0.6:0;
     const used=[];
     const fits=(px,pz,r)=>{for(const u of used){const dx=px-u[0],dz=pz-u[1];if(dx*dx+dz*dz<(r+u[2])*(r+u[2]))return false;}return true;};
     const step=4.4;
@@ -4852,6 +4908,7 @@ function scatterRoofDetails(){
         else if(kind==='tank')r=1.4;else if(kind==='ant')r=0.6;else if(kind==='vent')r=0.6;
         else if(kind==='pipe')r=1.1;else r=0.9;
         if(!fits(px,pz,r))continue;
+        if(b.roof&&Math.hypot(px-lx,pz-lz)<r+1.5)continue;        // 梯子顶的落脚点不能被设备占住
         const bk=new KB();
         if(kind==='cool')propCoolingTower(bk);
         else if(kind==='hvac')propRoofHVAC(bk);
@@ -4861,13 +4918,15 @@ function scatterRoofDetails(){
         else if(kind==='pipe')propRoofPipe(bk);
         else if(kind==='ant')propAntennaMast(bk);
         else propRoofEdge(bk);
-        kitStatic(bk,px,y,pz,0,prr(0,TAU),0);
+        const ry=prr(0,TAU);
+        kitStatic(bk,px,y,pz,0,ry,0);
+        if(b.roof){const a=kitAABB(bk,px,y,pz,ry);addCollider(a[0],a[1],a[2],a[3],a[4],a[5]);}
         used.push([px,pz,r]);
         bump('roof_'+kind,1);
       }
     }
     // 屋面女儿墙压顶 / 檐沟
-    if(pr()<0.8){
+    if(pr()<0.8&&!b.roof){
       const bk=new KB();
       const w=x1-x0,d=z1-z0;
       bk.add(K.box(w+0.5,0.10,0.18,0.008),MX.steelD,0,h+0.56,-d/2-0.2);
@@ -4901,21 +4960,20 @@ function scatterStreetProps(){
           let ry=prr(0,TAU);
           if(SIDE_ALIGN[k]!==undefined)ry=(bd.ax==='x'?0:Math.PI/2)+SIDE_ALIGN[k]*Math.PI/2;
           const y=surfY(px,pz);
+          occ(px,pz,k==='shelter'?1.9:(k==='guard'?1.4:0.75));
+          bump('street_'+k,1);
+          if(k==='bin'||k==='cone'||k==='table'){brkProp(k,px,y,pz,ry);continue;}
           const bk=new KB();
-          if(k==='bin')propBin(bk);
-          else if(k==='hydrant')propHydrant(bk);
-          else if(k==='cone')propCone(bk);
+          if(k==='hydrant')propHydrant(bk);
           else if(k==='drain')propDrain(bk);
           else if(k==='bench')propBench(bk);
-          else if(k==='table')propTable(bk);
           else if(k==='bollard')propBollard(bk);
           else if(k==='bike')propBikeRack(bk);
           else if(k==='shelter')propBusShelter(bk);
           else if(k==='planter')propPlanter(bk,2.6);
           else if(k==='guard')propGuardrail(bk,prr(2.2,3.4));
           kitStatic(bk,px,y,pz,0,ry,0);
-          occ(px,pz,k==='shelter'?1.9:(k==='guard'?1.4:0.75));
-          bump('street_'+k,1);
+          if(k==='shelter')brkShelterGlass(px,y,pz,ry);
         }
       }
     }
@@ -5001,14 +5059,13 @@ function scatterMarketProps(){
   const stuff=[[38.9,-21.0,'table'],[43.0,-28.5,'bin'],[38.6,-33.6,'table'],[43.4,-37.4,'bin'],[41.0,-22.4,'crate'],[39.0,-44.6,'crate'],[45.6,-31.5,'bin'],[36.2,-36.5,'hydrant'],[46.4,-24.4,'cone'],[43.8,-44.0,'cone']];
   for(const [x,z,k] of stuff){
     if(!free(x,z,0.6)||reserved(x,z,0.7))continue;
-    const bk=new KB();
-    if(k==='table')propTable(bk);
-    else if(k==='bin')propBin(bk);
-    else if(k==='crate')propCargoBox(bk);
-    else if(k==='hydrant')propHydrant(bk);
-    else propCone(bk);
-    kitStatic(bk,x,0,z,0,prr(0,TAU),0);
+    const ry=prr(0,TAU);
     occ(x,z,0.8);bump('market_'+k,1);
+    if(k==='table'||k==='bin'||k==='crate'||k==='cone'){brkProp(k,x,0,z,ry);continue;}
+    const bk=new KB();
+    if(k==='hydrant')propHydrant(bk);
+    else propCone(bk);
+    kitStatic(bk,x,0,z,0,ry,0);
   }
   // 夜市边的集装箱 + 发电机 + 水箱
   const bk2=new KB();
@@ -5018,10 +5075,8 @@ function scatterMarketProps(){
   const bk3=new KB();propGenerator(bk3);
   kitStatic(bk3,48.6,0,-44.6,0,Math.PI/2,0);
   occ(48.6,-44.6,1.6);bump('generator',1);
-  const bk4=new KB();propDrum(bk4);
-  kitStatic(bk4,47.4,0,-42.0,0,0,0);
-  kitStatic(bk4,47.9,0,-41.4,0,0,0);
-  occ(47.6,-41.7,0.8);bump('drum',1);
+  brkProp('drum',47.4,0,-42.0,0);brkProp('drum',47.9,0,-41.4,2.1);
+  occ(47.6,-41.7,0.8);bump('drum',2);
   const bk5=new KB();propWaterTank(bk5);
   kitStatic(bk5,48.0,0,-19.0,0,0,0);
   occ(48.0,-19.0,1.8);bump('water_tank',1);
@@ -5083,23 +5138,22 @@ function scatterYardProps(){
     [-53,28,'tank'],[-53,44,'rack'],[-54,55,'gen'],[-45,62,'trans'],
     [-24,32,'fork'],[-24,36,'crate'],[-40,26,'drum'],[-44,30,'wreck'],
     [-33,62,'rubble'],[-55,46,'rubble'],[-22,52,'drum'],[-40,58,'drum'],
-    [-36,26,'crate'],[-50,48,'crate'],[-28,46,'fork'],[-53,38,'rack']
+    [-36,26,'crate'],[-50,48,'crate'],[-29.5,48.5,'fork'],[-53,38,'rack']
   ];
   for(const [x,z,k] of Y){
     if(!free(x,z,1.0)||reserved(x,z,1.1))continue;
+    const ry=(k==='rack')?Math.PI/2:(k==='fork'?Math.PI/2:prr(0,TAU));
+    occ(x,z,k==='tank'?2.6:1.8);bump('yard_'+k,1);
+    if(k==='drum'||k==='crate'){brkProp(k,x,0,z,ry);continue;}
     const bk=new KB();
     if(k==='tank')propStorageTank(bk);
     else if(k==='rack')propPipeRack(bk,6.5);
     else if(k==='gen')propGenerator(bk);
     else if(k==='trans')propTransformer(bk);
     else if(k==='fork')propForklift(bk);
-    else if(k==='crate')propCargoBox(bk);
-    else if(k==='drum')propDrum(bk);
     else if(k==='wreck')propWreckRobot(bk);
     else propRubble(bk);
-    const ry=(k==='rack')?Math.PI/2:(k==='fork'?Math.PI/2:prr(0,TAU));
     kitStatic(bk,x,0,z,0,ry,0);
-    occ(x,z,k==='tank'?2.6:1.8);bump('yard_'+k,1);
   }
   // 托盘 + 货箱堆
   for(const [x,z] of [[-33,22],[-25,30],[-40,50],[-23,60],[-42,32],[-46,58]]){
@@ -5109,8 +5163,8 @@ function scatterYardProps(){
     kitStatic(bk,x,0,z,0,prr(0,TAU),0);
     occ(x,z,1.0);bump('pallet',1);
   }
-  // 集装箱堆
-  for(const [x,z,r] of [[-24.5,44,0],[-40,44,0]]){
+  // 集装箱堆(有 28_vert.js 时由它统一放置:带碰撞盒和梯子)
+  if(typeof VERT==='undefined')for(const [x,z,r] of [[-24.5,44,0],[-40,44,0]]){
     if(!free(x,z,3.4)||reserved(x,z,3.2))continue;
     const bk=new KB();
     propContainer(bk,{L:6.06,W:2.44,H:2.59,mat:MX.pod[(pr()*6)|0]});
@@ -5125,8 +5179,8 @@ function scatterYardProps(){
     kitStatic(bk,x,0,z,0,prr(0,TAU),0,prr(0.7,1.5),prr(0.7,1.4),prr(0.7,1.5));
   }
   // 墙面贴花(编号)
-  atlasDecal('n12',1.0,0.67,-21.50,1.7,44.0,0,Math.PI/2,0);
-  atlasDecal('barcode',1.4,0.53,-37.02,1.5,44.0,0,Math.PI/2,0);
+  atlasDecal('n12',1.0,0.67,-27.72,1.7,44.0,0,-Math.PI/2,0);
+  atlasDecal('barcode',1.4,0.53,-43.22,1.5,44.0,0,-Math.PI/2,0);
 }
 
 // ---------------------------------------------------------------- 布置:停机坪
@@ -5138,17 +5192,15 @@ function scatterPadProps(){
   ];
   for(const [x,z,k] of P){
     if(!free(x,z,0.9)||reserved(x,z,0.95))continue;
+    const ry=(k==='bowser')?Math.PI/2:prr(0,TAU);
+    occ(x,z,1.6);bump('pad_'+k,1);
+    if(k==='bowser'||k==='crate'||k==='cone'){brkProp(k,x,0,z,ry);continue;}
     const bk=new KB();
     if(k==='flood')propFloodMast(bk);
-    else if(k==='bowser')propFuelBowser(bk);
     else if(k==='gen')propGenerator(bk);
     else if(k==='wind')propWindsock(bk);
     else if(k==='hose')propHoseReel(bk);
-    else if(k==='cone')propCone(bk);
-    else propCargoBox(bk);
-    const ry=(k==='bowser')?Math.PI/2:prr(0,TAU);
     kitStatic(bk,x,0,z,0,ry,0);
-    occ(x,z,1.6);bump('pad_'+k,1);
   }
   // 停机坪标线贴花
   atlasDecal('caution',3.2,0.6,40,0.28,33.2,-Math.PI/2,0,0);
@@ -5235,6 +5287,7 @@ function reserveExisting(){
   for(const z of [-58,-48,-34,34,48,58]){occ(-8.8,z,1.4);occ(8.8,z,1.4);}
   for(const x of [-58,-48,-34,34,48,58]){occ(x,-8.8,1.7);occ(x,8.8,1.7);}
   for(const z of [-54,-42,-28,28,42,54]){occ(-7.6,z,0.9);occ(7.6,z,0.9);}
+  occ(-7.6,32,0.9);                              // 西侧 z=28 的路灯为了给货运办公楼入口让位,挪到了 z=32
   for(const x of [-54,-42,-28,28,42,54]){occ(x,-7.6,0.9);occ(x,7.6,0.9);}
   for(const z of [-60,-24,24,60]){occ(-7.5,z,1.3);occ(7.5,z,1.3);}
   for(const [x,z] of [[17.5,-17.5],[-17.5,17.5],[36.7,-21.2],[45.3,-35.2],[-11.2,-26],[-40,-11.2],[-21,26],[8.9,50],[-8.9,-48],[50,8.9],[-48,-8.9]])occ(x,z,1.3);
@@ -5266,6 +5319,8 @@ function scatterProps(){
   scatterPadProps();
   scatterOverhead();
   scatterGroundDecals();
+  // 外圈街区的道具(29_districts.js):放在最后,不打乱内圈原有的随机序列
+  if(typeof dressDistricts==='function')dressDistricts();
   flushDecals();
   flushInstances();
 }
@@ -6298,17 +6353,16 @@ function lmMonument(b){
   b.add(K.box(0.05,0.20,0.05,0.008),LM.steel,0.22,1.18,0.93);
   for(const y of [0.86,1.50])b.add(K.cyl(0.03,0.10,8,0.005),LM.steel,-0.27,y,0.90,0,0,Math.PI/2);
   b.add(K.box(0.56,0.20,0.02,0.004),LM.steelD,0,1.56,0.912);
-  // ---- 分段塔身(逐段收分 + 发光缝颈圈) ----
-  const segs=[[0.84,1.52,LM.dark],[0.80,3.55,LM.panelD],[0.76,5.75,LM.steelD],[0.72,8.15,LM.panelD],[0.68,10.55,LM.steelD],[0.63,12.95,LM.panelD],[0.58,14.55,LM.dark]];
+  // ---- 分段塔身(逐段收分 + 发光缝颈圈);到 10.55 为止 ----
+  // 磁浮轨道从正上方经过:塔身不再往上长,改成跨过轨道的"门拱"(下横梁托住轨道箱梁,两根立柱夹着轨道,门楣在列车上方)
+  const segs=[[0.84,1.52,LM.dark],[0.80,3.55,LM.panelD],[0.76,5.75,LM.steelD],[0.72,8.15,LM.panelD],[0.68,10.55,LM.steelD]];
   let py=0.80;
   for(let i=0;i<segs.length;i++){
     const s=segs[i];
     b.add(K.prism(lmSq(s[0],0.12),s[1]-py,0.018),s[2],0,(s[1]+py)/2,0,-Math.PI/2,0,0);
-    if(i<segs.length-1){
-      b.add(K.prism(lmSq(s[0]+0.018,0.12),0.085,0.010),LM.glowC,0,s[1]+0.040,0,-Math.PI/2,0,0);
-      b.add(K.prism(lmSq(s[0]+0.035,0.12),0.022,0.006),LM.steelD,0,s[1]-0.012,0,-Math.PI/2,0,0);
-      b.add(K.prism(lmSq(s[0]+0.022,0.12),0.024,0.006),LM.steelD,0,s[1]+0.095,0,-Math.PI/2,0,0);
-    }
+    b.add(K.prism(lmSq(s[0]+0.018,0.12),0.085,0.010),LM.glowC,0,s[1]+0.040,0,-Math.PI/2,0,0);
+    b.add(K.prism(lmSq(s[0]+0.035,0.12),0.022,0.006),LM.steelD,0,s[1]-0.012,0,-Math.PI/2,0,0);
+    b.add(K.prism(lmSq(s[0]+0.022,0.12),0.024,0.006),LM.steelD,0,s[1]+0.095,0,-Math.PI/2,0,0);
     py=s[1];
   }
   // 塔身竖向加强筋(下段)
@@ -6316,23 +6370,41 @@ function lmMonument(b){
     const a=i/4*TAU+Math.PI/4;
     b.add(K.box(0.05,4.60,0.05,0.005),LM.steelD,Math.cos(a)*0.76,3.30,Math.sin(a)*0.76,0,-a,0);
   }
-  // ---- 塔冠 + 尖顶 + 航标灯 ----
-  b.add(K.prism(lmSq(0.60,0.14),0.34,0.02),LM.steelD,0,14.74,0,-Math.PI/2,0,0);
-  b.add(K.cyl(0.40,1.40,4,0.03,0.07),LM.body,0,15.55,0,Math.PI/4);
-  b.add(K.cyl(0.055,0.14,10,0.012),LM.glowC,0,16.34,0);
-  for(let i=0;i<3;i++){
-    const a=i/3*TAU;
-    b.add(K.cyl(0.022,0.70,8,0.005),LM.steel,Math.cos(a)*0.34,15.60,Math.sin(a)*0.34,0.14,0,-a);
+  // ---- 塔顶承台 + 下横梁(11.03–11.81,与桥墩盖梁齐平)+ 支座(到轨道箱梁底 12.20) ----
+  b.add(K.prism(lmSq(0.62,0.12),0.36,0.02),LM.dark,0,10.85,0,-Math.PI/2,0,0);
+  b.add(K.box(7.20,0.78,0.76,0.03),LM.panelD,0,11.42,0);
+  for(const y of [11.06,11.78])b.add(K.box(7.28,0.06,0.84,0.01),LM.steelD,0,y,0);
+  for(const s of [-1,1]){
+    b.add(K.box(6.60,0.05,0.03,0),LM.glowC,0,11.42,s*0.385);
+    b.add(K.box(0.50,0.30,0.60,0.02),LM.steelD,s*1.05,11.96,0);
+    b.add(K.cyl(0.20,0.09,12,0.01),LM.steel,s*1.05,12.155,0);
   }
+  // ---- 两根立柱(x=±3.2,11.81–16.31):东立柱从站台板里穿出来 ----
+  for(const s of [-1,1]){
+    b.add(K.box(0.60,4.50,0.72,0.03),LM.dark,s*3.2,14.06,0);
+    for(const y of [11.86,16.26])b.add(K.box(0.70,0.10,0.82,0.02),LM.steelD,s*3.2,y,0);
+    for(const y of [12.90,14.06,15.22])b.add(K.box(0.66,0.05,0.78,0.01),LM.steelD,s*3.2,y,0);
+    b.add(K.box(0.03,3.60,0.05,0),LM.glowC,s*2.888,14.06,0);
+  }
+  // ---- 门楣(16.31–16.91,底面高于列车顶)+ 小塔冠 + 航标灯 ----
+  b.add(K.box(7.40,0.60,0.80,0.03),LM.panelD,0,16.61,0);
+  for(const y of [16.34,16.88])b.add(K.box(7.48,0.06,0.88,0.01),LM.steelD,0,y,0);
+  for(const s of [-1,1])b.add(K.box(6.80,0.05,0.03,0),LM.glowC,0,16.61,s*0.405);
+  b.add(K.cyl(0.36,0.50,4,0.03,0.16),LM.body,0,17.16,0,Math.PI/4);
+  b.add(K.cyl(0.055,0.12,10,0.012),LM.glowC,0,17.47,0);
   // ---- 铭牌贴花 ----
   const dp=kitDecal('logo2',0.42);
   if(dp)b.add(dp.geometry,dp.material,0,1.60,0.918,0,0,0,dp.scale.x,dp.scale.y,1);
 }
 function buildPlaza(){
   initLandMats();
-  // 碰撞盒与旧版一致(原 place(GEO.cyl) / place(GEO.cyl4) 各自跟的 addCollider)
+  // 碰撞盒与旧版一致(原 place(GEO.cyl) / place(GEO.cyl4) 各自跟的 addCollider);塔身改短后,门拱各构件单独给碰撞盒
   addCollider(-2.3,0,-2.3,2.3,0.8,2.3);
-  addCollider(-1.0,0.8,-1.0,1.0,16,1.0);
+  addCollider(-1.0,0.8,-1.0,1.0,10.67,1.0);
+  addCollider(-3.6,10.67,-0.40,3.6,11.81,0.40);
+  addCollider(-3.5,11.81,-0.36,-2.9,16.31,0.36);
+  addCollider(2.9,11.81,-0.36,3.5,16.31,0.36);
+  addCollider(-3.7,16.31,-0.42,3.7,16.91,0.42);
   const b=new KB();lmMonument(b);kitStatic(b,0,0,0);
   LMSTAT.plazaBody=b.tris();
   // ---- 三道霓虹环(SPIN 语义不变) ----
@@ -6350,7 +6422,7 @@ function buildPlaza(){
     rings.push(pv);
   });
   // ---- 顶部全息球 ----
-  const globe=new THREE.Group();globe.position.set(0,17.4,0);scene.add(globe);
+  const globe=new THREE.Group();globe.position.set(0,19.6,0);scene.add(globe);
   const shell=new THREE.Mesh(new THREE.IcosahedronGeometry(1.45,1),new THREE.MeshBasicMaterial({color:hdr(0x19d3ff,1.5),wireframe:true}));
   globe.add(shell);
   const core=new THREE.Mesh(K.sphere(0.52,14,9),neonMat(0x9fe8ff,1.5));
@@ -6412,11 +6484,12 @@ function buildTerrace(){
     kitStatic(cb,p[0],T,p[1]);
     LMSTAT.terraceCols=(LMSTAT.terraceCols||0)+cb.tris();
   }
-  // 栏杆(玻璃 + 顶部灯带,碰撞盒与旧版一致)
+  // 栏杆(玻璃 + 顶部灯带,碰撞盒与旧版一致;玻璃改由 27_break.js 生成,可以被子弹打碎)
   const rail=(x0,z0,x1,z1)=>{
-    addBox(M.glass,x0,T,z0,x1,T+1.0,z1);
-    addBox(M.neon.teal,x0-0.03,T+1.0,z0-0.03,x1+0.03,T+1.06,z1+0.03,{collide:false});
     const dx=x1-x0,dz=z1-z0,len=Math.hypot(dx,dz),n=Math.max(2,Math.round(len/2.4));
+    // 每两根立柱之间一块玻璃(独立碰撞盒,可以单独打碎)
+    for(let i=0;i<n;i++){const a=i/n,c=(i+1)/n;brkGlassBox(x0+dx*a,T,z0+dz*a,x0+dx*c,T+1.0,z0+dz*c);}
+    addBox(M.neon.teal,x0-0.03,T+1.0,z0-0.03,x1+0.03,T+1.06,z1+0.03,{collide:false});
     for(let i=0;i<=n;i++){
       const t=i/n;
       b.add(K.box(0.055,1.06,0.055,0.005),LM.steelD,x0+dx*t,T+0.53,z0+dz*t);
@@ -6614,7 +6687,8 @@ function lmRailCap(b,z){
   }
 }
 function buildAvenue(){
-  for(const z of [-54,-42,-28,28,42,54])for(const s of [-1,1])lamp(s*7.6,z,-s,0);
+  // 西侧 z=28 那盏灯正对着货运办公楼的入口,挪到 z=32
+  for(const z of [-54,-42,-28,28,42,54])for(const s of [-1,1])lamp(s*7.6,(s<0&&z===28)?32:z,-s,0);
   for(const x of [-54,-42,-28,28,42,54])for(const s of [-1,1])lamp(x,s*7.6,0,-s);
   for(const z of [-58,-48,-34,34,48,58])for(const s of [-1,1])tree(s*8.8,z,0.95);
   for(const x of [-58,-48,-34,34,48,58])for(const s of [-1,1])tree(x,s*8.8,0.95);
@@ -6626,44 +6700,48 @@ function buildAvenue(){
   const Y=12.2;
   const b=new KB();
   // 箱梁:下翼缘 / 腹板 / 上翼缘 / 盖板
-  b.add(K.box(3.10,0.16,240,0.025),LM.body,0,Y+0.08,0);
-  b.add(K.box(0.20,0.60,240,0.018),LM.body,-1.34,Y+0.46,0);
-  b.add(K.box(0.20,0.60,240,0.018),LM.body,1.34,Y+0.46,0);
-  b.add(K.box(2.86,0.16,240,0.022),LM.body,0,Y+0.82,0);
-  b.add(K.box(3.16,0.06,240,0.012),LM.steelD,0,Y+0.90,0);
+  b.add(K.box(3.10,0.16,360,0.025),LM.body,0,Y+0.08,0);
+  b.add(K.box(0.20,0.60,360,0.018),LM.body,-1.34,Y+0.46,0);
+  b.add(K.box(0.20,0.60,360,0.018),LM.body,1.34,Y+0.46,0);
+  b.add(K.box(2.86,0.16,360,0.022),LM.body,0,Y+0.82,0);
+  b.add(K.box(3.16,0.06,360,0.012),LM.steelD,0,Y+0.90,0);
   // 侧面灯带 + 底部反射板(仰视时不能是一块黑)+ 横向加劲肋
-  b.add(K.box(0.035,0.07,240,0),LM.glowC,-1.45,Y+0.50,0);
-  b.add(K.box(0.035,0.07,240,0),LM.glowC,1.45,Y+0.50,0);
-  b.add(K.box(2.40,0.05,240,0.008),LM.conc,0,Y+0.19,0);
-  b.add(K.box(2.86,0.03,240,0),LM.glowW,0,Y+0.005,0);
-  for(let i=0;i<41;i++){
-    const z=-120+i*6;
+  b.add(K.box(0.035,0.07,360,0),LM.glowC,-1.45,Y+0.50,0);
+  b.add(K.box(0.035,0.07,360,0),LM.glowC,1.45,Y+0.50,0);
+  b.add(K.box(2.40,0.05,360,0.008),LM.conc,0,Y+0.19,0);
+  b.add(K.box(2.86,0.03,360,0),LM.glowW,0,Y+0.005,0);
+  for(let i=0;i<61;i++){
+    const z=-180+i*6;
     b.add(K.box(2.86,0.13,0.10,0.008),LM.body,0,Y+0.115,z);
   }
   // 导向轨(磁浮)+ 压板
   for(const s of [-1,1]){
-    b.add(K.box(0.24,0.11,240,0.012),LM.steel,s*0.74,Y+0.22,0);
-    b.add(K.box(0.34,0.05,240,0.008),LM.steelD,s*0.74,Y+0.165,0);
+    b.add(K.box(0.24,0.11,360,0.012),LM.steel,s*0.74,Y+0.22,0);
+    b.add(K.box(0.34,0.05,360,0.008),LM.steelD,s*0.74,Y+0.165,0);
   }
-  for(let i=0;i<40;i++){
-    const z=-118+i*6;
+  for(let i=0;i<60;i++){
+    const z=-178+i*6;
     for(const s of [-1,1])b.add(K.box(0.30,0.05,0.13,0),LM.steelD,s*0.74,Y+0.30,z);
   }
-  // 检修走道(花纹钢板)+ 挡脚板 + 扶手 + 立柱 + 托架
-  b.add(K.box(1.02,0.06,240,0.008),LM.tread,2.02,Y+0.30,0);
-  b.add(K.box(0.05,0.16,240,0.006),LM.steelD,2.50,Y+0.36,0);
-  b.add(K.box(0.05,0.16,240,0.006),LM.steelD,1.55,Y+0.36,0);
-  for(const y of [Y+1.02,Y+1.46])b.add(K.tube([[2.48,y,-120],[2.48,y,0],[2.48,y,120]],0.026,6,6),LM.steel);
-  for(let i=0;i<41;i++){
-    const z=-120+i*6;
+  // 检修走道(花纹钢板)+ 挡脚板 + 扶手 + 立柱 + 托架;站台那一段(z∈[-16,16])断开,不让扶手穿进站台
+  for(const [za,zb] of [[-180,-16.5],[16.5,180]]){
+    const len=zb-za,zc=(za+zb)/2;
+    b.add(K.box(1.02,0.06,len,0.008),LM.tread,2.02,Y+0.30,zc);
+    b.add(K.box(0.05,0.16,len,0.006),LM.steelD,2.50,Y+0.36,zc);
+    b.add(K.box(0.05,0.16,len,0.006),LM.steelD,1.55,Y+0.36,zc);
+    for(const y of [Y+1.02,Y+1.46])b.add(K.tube([[2.48,y,za],[2.48,y,zb]],0.026,6,6),LM.steel);
+  }
+  for(let i=0;i<61;i++){
+    const z=-180+i*6;
+    if(Math.abs(z)<16.5)continue;
     b.add(K.box(0.05,1.02,0.05,0),LM.steelD,2.48,Y+0.82,z);
     b.add(K.box(0.06,0.06,0.50,0),LM.steelD,1.80,Y+0.32,z);
   }
   // 线缆槽(另一侧)
-  b.add(K.box(0.30,0.16,240,0.010),LM.steelD,-1.72,Y+0.42,0);
-  for(let i=0;i<40;i++)b.add(K.box(0.36,0.05,0.14,0),LM.steel,-1.72,Y+0.53,-118+i*6);
-  // 桥墩 + 盖梁
-  for(const z of [-60,-24,24,60]){
+  b.add(K.box(0.30,0.16,360,0.010),LM.steelD,-1.72,Y+0.42,0);
+  for(let i=0;i<60;i++)b.add(K.box(0.36,0.05,0.14,0),LM.steel,-1.72,Y+0.53,-178+i*6);
+  // 桥墩 + 盖梁(外圈新街区:±96 / ±168;±132 在封口的车厂里,不设)
+  for(const z of [-168,-96,-60,-24,24,60,96,168]){
     for(const s of [-1,1]){
       addCollider(s*7.5-0.42,0,z-0.42,s*7.5+0.42,Y,z+0.42);
       lmRailPier(b,s*7.5,z,s>0&&(z===-60||z===60));
@@ -6721,6 +6799,1054 @@ studioReg('land_rail',function(){
   const pm=lmGroup(pb);pm.position.set(-3.2,0,-3);g.add(pm);
   return g;
 });
+
+// ===== 27_break.js : 可破坏物 / 爆炸伤害 / 刚体物理 =====
+// 1) 可破坏物:同一种模板的实例共用一组 InstancedMesh;每个实例带一个碰撞盒(collider.brk 指回实例),
+//    被子弹或爆炸波及时扣血,血量归零后按类型销毁(汽油桶 / 油罐车 / 悬浮车爆炸,货箱碎裂,路锥垃圾桶被撞飞)。
+// 2) 爆炸:blast() 负责伤害与连锁(延迟引爆附近的汽油桶 / 悬浮车 / 玻璃),特效仍走 36_fx.js 的 explode()。
+// 3) 刚体:被炸飞或被子弹打飞的道具用简化刚体模拟——重力、地面 / 墙面碰撞、弹跳、摩擦、翻滚、归位力矩,静止后休眠。
+// 4) 玻璃:透明实例化薄板,命中即碎,碎片落进独立的实例化玻璃渣池。
+const BRK={items:[],groups:new Map(),phys:[],ready:false,stat:{broken:0,blasts:0}};
+const GLASS={items:[],mesh:null};
+const BRK_KIND={};
+let SHARDS=null;
+const _b1=new THREE.Vector3(),_b2=new THREE.Vector3(),_b3=new THREE.Vector3(),_bp=new THREE.Vector3();
+const _bq=new THREE.Quaternion(),_bm=new THREE.Matrix4(),_be=new THREE.Euler(),_bs=new THREE.Vector3(),_bc=new THREE.Color();
+const _bzero=new THREE.Matrix4().makeScale(0,0,0);
+
+// ---------- 音效 ----------
+AU.glass=function(pos){const b=this.at(pos);if(!b)return;this.nburst(0.3,0.55,'highpass',4200,0.9,0,b);for(let i=0;i<6;i++)this.tone('sine',2600+Math.random()*3800,1700+Math.random()*2200,0.08+Math.random()*0.14,0.09,Math.random()*0.16,b);};
+AU.thud=function(pos,s){const b=this.at(pos);if(!b)return;this.nburst(0.13,0.5*(s||1),'lowpass',260,1,0,b);this.tone('sine',95,45,0.15,0.4*(s||1),0,b);};
+AU.fuse=function(pos){const b=this.at(pos);if(!b)return;this.nburst(1.0,0.2,'bandpass',3400,2.5,0,b,900);};
+AU.clang=function(pos){const b=this.at(pos);if(!b)return;this.tone('square',520+Math.random()*240,300,0.07,0.12,0,b);this.nburst(0.05,0.25,'bandpass',2400,3,0,b);};
+
+// ---------- 类型表 ----------
+// hp 耐久 · mass 质量 · r 水平半径 · h 总高 · hw/hd 碰撞盒半宽/半深(局部 X / Z) · ch 碰撞盒高度(缺省=h)
+// cy 刚体中心离模型原点的高度(缺省=h/2,即模型原点在底面;悬浮车的原点在地面,质心在 0.985)
+// explosive 爆炸半径 · blastDmg 爆炸伤害 · burn 残骸燃烧秒数 · fuse 耐久低于 45% 时自燃
+// loose 可被子弹推动 · upright 只能立着(车) · breakable 耐久归零后碎裂(不爆炸) · minImp 起动冲量阈值
+function brkDef(kind,o){BRK_KIND[kind]=Object.assign({kind,hp:1e9,mass:20,r:0.3,h:0.6,cy:0,hw:0.3,hd:0.3,ch:0,bounce:0.3,fric:3.5,loose:false,upright:false,breakable:false,minImp:0.5,explosive:0,blastDmg:0,burn:0,fuse:false,fn:null},o);}
+function brkCY(d,S){return (d.cy||d.h/2)*S;}
+function brkCrateGeo(b,s){
+  const h=s/2;
+  b.add(K.box(s*0.94,s*0.94,s*0.94,0.018),MX.body,0,h,0);
+  b.add(K.box(s*0.99,s*0.10,s*0.99,0.008),MX.steelD,0,h*0.52,0);
+  b.add(K.box(s*0.99,s*0.10,s*0.99,0.008),MX.steelD,0,h*1.42,0);
+  for(const sx of [-1,1])for(const sz of [-1,1])b.add(K.box(s*0.10,s*0.94,s*0.10,0.008),MX.steelD,sx*h*0.92,h,sz*h*0.92);
+  b.add(K.box(s*0.40,s*0.22,0.02,0.004),MX.hazard,0,h*1.15,s*0.48);
+}
+// 道具库(22_props.js)缺席时全部退回静态合批
+const HAS_PROPS=typeof propDrum==='function';
+if(HAS_PROPS){
+  brkDef('drum',{fn:propDrum,hp:20,mass:45,r:0.29,h:0.86,hw:0.30,hd:0.30,explosive:6.5,blastDmg:95,burn:4.5,minImp:1.6});
+  brkDef('bowser',{fn:propFuelBowser,hp:170,mass:900,r:1.25,h:1.76,hw:0.86,hd:1.66,explosive:10.5,blastDmg:170,burn:10,upright:true,fuse:true,minImp:99});
+  brkDef('cone',{fn:propCone,mass:3,r:0.18,h:0.6,hw:0.18,hd:0.18,bounce:0.42,fric:4,minImp:0.3});
+  brkDef('bin',{fn:propBin,mass:14,r:0.34,h:0.95,hw:0.34,hd:0.34,minImp:0.7});
+  brkDef('box',{fn:propCargoBox,mass:38,r:0.62,h:0.72,hw:0.53,hd:0.43,hp:95,breakable:true,minImp:1.1});
+  brkDef('table',{fn:propTable,mass:16,r:0.66,h:0.78,hw:0.66,hd:0.41,minImp:0.7});
+  brkDef('crate',{fn:b=>brkCrateGeo(b,1.2),mass:42,r:0.85,h:1.2,hw:0.6,hd:0.6,hp:130,breakable:true,minImp:1.2});
+}
+// 悬浮车:模板取 24_vehicles.js 的车身 + 共同零件。24_vehicles.js 会覆盖 22_props.js 的 hoverCar,
+// 这里再覆盖一次,把它从"静态合批"改成可破坏实例(24 缺席时保持 22 的静态版本)
+const HAS_VEH=typeof carCommon==='function'&&typeof carBody==='function'&&typeof VEH!=='undefined';
+if(HAS_VEH){
+  // 模型原点在地面:车身离地 0.35、顶 1.62 → 总高 1.27、质心高 0.985;车头朝局部 +X,半长 2.34、半宽 1.0
+  for(let i=0;i<4;i++)brkDef('car'+i,{fn:b=>{carBody(b,VEH.carMats[i]);carCommon(b);},hp:110,mass:600,r:1.15,h:1.27,cy:0.985,hw:2.34,hd:1.0,ch:1.7,explosive:7.5,blastDmg:120,burn:8,upright:true,fuse:true,minImp:99});
+  hoverCar=function(x,z,ry,ci){brkAdd('car'+((ci||0)%4),x,0,z,ry||0);if(typeof bump==='function')bump('hovercar',1);};
+}
+// 散布函数里的道具名 → 类型
+const BRK_MAP={drum:'drum',bin:'bin',cone:'cone',table:'table',crate:'box',bowser:'bowser'};
+
+// ---------- 实例 ----------
+function brkAdd(kind,x,y,z,ry,o){
+  const d=BRK_KIND[kind];if(!d)return null;o=o||{};
+  let g=BRK.groups.get(kind);if(!g){g={kind,d,list:[],meshes:null};BRK.groups.set(kind,g);}
+  const S=o.s||1,ryv=ry||0;
+  const it={kind,d,g,i:g.list.length,x,y,z,ry:ryv,s:S,hp:d.hp,maxHp:d.hp,alive:true,asleep:true,gone:false,char:false,
+    p:new THREE.Vector3(x,y+brkCY(d,S),z),q:new THREE.Quaternion().setFromEuler(_be.set(0,ryv,0,'YXZ')),v:new THREE.Vector3(),w:new THREE.Vector3(),
+    burn:0,smoke:0,fuse:0,fireAcc:0,phase:Math.random()*TAU,col:null};
+  g.list.push(it);BRK.items.push(it);
+  const sw=Math.abs(Math.sin(ryv))>0.5,hx=(sw?d.hd:d.hw)*S,hz=(sw?d.hw:d.hd)*S;
+  it.col=addCollider(x-hx,y,z-hz,x+hx,y+(d.ch||d.h)*S,z+hz,{noNav:true});it.col.brk=it;
+  return it;
+}
+// 散布函数用:返回实例(没有对应类型时返回 null,调用方退回静态合批)
+function brkProp(k,x,y,z,ry,o){const kind=BRK_MAP[k];return kind?brkAdd(kind,x,y,z,ry,o):null;}
+// 公交候车亭的两块玻璃(与 propBusShelter 的局部坐标一致:背板 3.00×1.90,侧板 1.20×1.90)
+function brkShelterGlass(x,y,z,ry){
+  const c=Math.cos(ry||0),s=Math.sin(ry||0);
+  brkGlass(x-0.66*s,y+1.30,z-0.66*c,3.00,1.90,ry||0);
+  brkGlass(x-1.48*c,y+1.30,z+1.48*s,1.20,1.90,(ry||0)+Math.PI/2);
+}
+// 写实例矩阵(烧毁后自发光零件——车灯 / 推进器喷口——直接缩到 0,只留焦黑的车身)
+function brkMat(it,m){const ms=it.g.meshes;for(let k=0;k<ms.length;k++){ms[k].setMatrixAt(it.i,it.char&&ms[k].userData.glow?_bzero:m);ms[k].instanceMatrix.needsUpdate=true;}}
+function brkColor(it,r,g,b){const ms=it.g.meshes;for(let k=0;k<ms.length;k++){ms[k].setColorAt(it.i,_bc.setRGB(r,g,b));ms[k].instanceColor.needsUpdate=true;}}
+function brkHide(it){if(it.g.meshes)brkMat(it,_bzero);}
+// 由刚体状态写回实例矩阵
+function brkWrite(it,dy){
+  const d=it.d,S=it.s;
+  _b3.set(0,-brkCY(d,S),0).applyQuaternion(it.q).add(it.p);if(dy)_b3.y+=dy;
+  brkMat(it,_bm.compose(_b3,it.q,_bs.set(S,S,S)));
+}
+// 由刚体状态更新碰撞盒(按当前朝向取水平包围盒;盒底 = 中心 - cy)
+function brkSyncCol(it){
+  const d=it.d,S=it.s,c=it.col,cy=brkCY(d,S);
+  _be.setFromQuaternion(it.q,'YXZ');
+  const sw=Math.abs(Math.sin(_be.y))>0.5;
+  _b1.set(0,1,0).applyQuaternion(it.q);
+  const flat=1-Math.min(1,Math.abs(_b1.y)*1.4);            // 躺倒时水平占位变大
+  const hx=(sw?d.hd:d.hw)*S*(1-flat)+d.r*S*flat,hz=(sw?d.hw:d.hd)*S*(1-flat)+d.r*S*flat;
+  c.x0=it.p.x-hx;c.x1=it.p.x+hx;c.z0=it.p.z-hz;c.z1=it.p.z+hz;c.y0=it.p.y-cy;c.y1=c.y0+(d.ch||d.h)*S;
+}
+// r128 的着色器程序按"是否实例化"缓存,但不区分"有没有 instanceColor":同一个材质若既被带
+// instanceColor 的 InstancedMesh 用、又被不带的用,后者会拿到带 instanceColor 属性的程序并在绑定时崩溃。
+// 所以可破坏物一律换用材质的独立副本(保留 onBeforeCompile / 缓存键),副本只给带 instanceColor 的网格用。
+const _brkMats=new Map();
+function brkMatVar(mat){
+  let v=_brkMats.get(mat);
+  if(!v){
+    v=mat.clone();v.userData=mat.userData;
+    v.onBeforeCompile=mat.onBeforeCompile;if(mat.customProgramCacheKey)v.customProgramCacheKey=mat.customProgramCacheKey;
+    v.name=(mat.name||'mat')+'_brk';_brkMats.set(mat,v);
+  }
+  return v;
+}
+function brkFlush(){
+  if(typeof initPropMats==='function')initPropMats();
+  if(typeof initVehMats==='function')initVehMats();
+  for(const g of BRK.groups.values()){
+    if(!g.list.length)continue;
+    g.tpl=tmpl('brk_'+g.kind,g.d.fn);
+    g.meshes=kitInst(g.tpl,g.list.map(it=>[it.x,it.y,it.z,0,it.ry,0,it.s]),{cell:0});
+    for(const m of g.meshes){
+      m.userData.glow=!!m.material.isMeshBasicMaterial;
+      m.material=brkMatVar(m.material);
+      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      for(let i=0;i<g.list.length;i++)m.setColorAt(i,_bc.setRGB(1,1,1));
+    }
+  }
+  if(GLASS.items.length){
+    if(!M.glassT){
+      M.glassT=new THREE.MeshStandardMaterial({color:hdr(0x9fd6f0,1),roughness:0.05,metalness:0.25,transparent:true,opacity:0.30,envMapIntensity:2.0,side:THREE.FrontSide,depthWrite:false});
+      // 透明度随视角变化:正对着看几乎全透(从楼里往外看不糊一层),斜着看才反光
+      const code='float gF=pow(1.0-clamp(abs(dot(normalize(normal),normalize(vViewPosition))),0.0,1.0),2.0);diffuseColor.a=mix(0.15,0.48,gF);';
+      M.glassT.onBeforeCompile=function(sh){
+        for(const a of ['gl_FragColor = vec4( outgoingLight, diffuseColor.a );','#include <output_fragment>','#include <opaque_fragment']){
+          if(sh.fragmentShader.indexOf(a)>=0){sh.fragmentShader=sh.fragmentShader.replace(a,code+'\n'+a);break;}
+        }
+      };
+      M.glassT.customProgramCacheKey=function(){return 'brkglass_f1';};
+    }
+    const m=new THREE.InstancedMesh(GEO.box,M.glassT,GLASS.items.length);
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.frustumCulled=false;m.renderOrder=2;
+    for(const g of GLASS.items){
+      g.m=new THREE.Matrix4().compose(new THREE.Vector3(g.x,g.y,g.z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,g.ry,0,'YXZ')),new THREE.Vector3(g.w,g.h,0.035));
+      m.setMatrixAt(g.idx,g.m);
+    }
+    scene.add(m);GLASS.mesh=m;
+  }
+  initShards();
+  BRK.ready=true;
+}
+function resetBreak(){
+  if(!BRK.ready)return;
+  BRK.phys.length=0;
+  for(const it of BRK.items){
+    const d=it.d;it.alive=true;it.gone=false;it.asleep=true;it.char=false;it.hp=d.hp;it.burn=0;it.smoke=0;it.fuse=0;it.fireAcc=0;
+    it.p.set(it.x,it.y+brkCY(d,it.s),it.z);it.q.setFromEuler(_be.set(0,it.ry,0,'YXZ'));it.v.set(0,0,0);it.w.set(0,0,0);
+    it.col.off=false;brkSyncCol(it);brkWrite(it);brkColor(it,1,1,1);
+  }
+  for(const g of GLASS.items){g.alive=true;g.col.off=false;GLASS.mesh.setMatrixAt(g.idx,g.m);}
+  GLASS.mesh.instanceMatrix.needsUpdate=true;
+  if(SHARDS){for(let i=0;i<SHARDS.cap;i++){SHARDS.items[i].life=0;SHARDS.mesh.setMatrixAt(i,_bzero);}SHARDS.mesh.instanceMatrix.needsUpdate=true;}
+}
+
+// ---------- 玻璃 ----------
+// 竖直玻璃板:中心 (x,y,z),宽 w(沿局部 X),高 h,绕 Y 旋转 ry
+function brkGlass(x,y,z,w,h,ry){
+  const r=ry||0,sw=Math.abs(Math.sin(r))>0.5,t=0.05;
+  const it={kind:'glass',idx:GLASS.items.length,x,y,z,w,h,ry:r,alive:true,m:null,col:null};
+  it.col=addCollider(sw?x-t:x-w/2,y-h/2,sw?z-w/2:z-t,sw?x+t:x+w/2,y+h/2,sw?z+w/2:z+t,{noNav:true});
+  it.col.brk=it;GLASS.items.push(it);return it;
+}
+// 轴对齐的玻璃栏板:自动按长边方向摆放
+function brkGlassBox(x0,y0,z0,x1,y1,z1){
+  const w=Math.max(x1-x0,z1-z0),ry=Math.abs(x1-x0)>=Math.abs(z1-z0)?0:Math.PI/2;
+  return brkGlass((x0+x1)/2,(y0+y1)/2,(z0+z1)/2,w,y1-y0,ry);
+}
+function shatterGlass(it,dx,dy,dz){
+  if(!it.alive)return;it.alive=false;it.col.off=true;BRK.stat.broken++;
+  GLASS.mesh.setMatrixAt(it.idx,_bzero);GLASS.mesh.instanceMatrix.needsUpdate=true;
+  spawnShards(it,dx||0,dy||0,dz||0);AU.glass(it);
+  emit(PS.spark,it.x,it.y,it.z,0,0,0,0.07,0.9,2.2,2.6,3.0,1,0,0,0,1,0,0);
+}
+function initShards(){
+  const P=[[-0.5,-0.42],[0.52,-0.2],[0.12,0.5]],t=0.05,v=[];
+  const tri=(a,b,c)=>v.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);
+  const A=P.map(q=>[q[0],q[1],t/2]),B=P.map(q=>[q[0],q[1],-t/2]);
+  tri(A[0],A[1],A[2]);tri(B[2],B[1],B[0]);
+  for(let i=0;i<3;i++){const j=(i+1)%3;tri(A[i],B[i],B[j]);tri(A[i],B[j],A[j]);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.computeVertexNormals();
+  const mat=new THREE.MeshStandardMaterial({color:hdr(0xc8ecf8,1),roughness:0.06,metalness:0.15,transparent:true,opacity:0.62,envMapIntensity:2.2,side:THREE.DoubleSide,depthWrite:false});
+  const cap=200,mesh=new THREE.InstancedMesh(g,mat,cap);mesh.frustumCulled=false;mesh.renderOrder=3;
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  for(let i=0;i<cap;i++)mesh.setMatrixAt(i,_bzero);
+  scene.add(mesh);
+  const items=[];for(let i=0;i<cap;i++)items.push({life:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,rx:0,ry:0,rz:0,wx:0,wy:0,wz:0,s:1,rest:false});
+  SHARDS={mesh,cap,items,next:0,dirty:false};
+}
+function spawnShards(g,dx,dy,dz){
+  if(!SHARDS)return;
+  const n=clamp(Math.round(g.w*g.h*4.5),8,26),cy=Math.cos(g.ry),sy=Math.sin(g.ry);
+  for(let k=0;k<n;k++){
+    const it=SHARDS.items[SHARDS.next++%SHARDS.cap],lx=(Math.random()-0.5)*g.w,ly=(Math.random()-0.5)*g.h,sp=1.5+Math.random()*4.5;
+    it.x=g.x+lx*cy;it.y=g.y+ly;it.z=g.z-lx*sy;
+    it.vx=dx*sp+(Math.random()-0.5)*3.2;it.vy=dy*sp+Math.random()*2.4;it.vz=dz*sp+(Math.random()-0.5)*3.2;
+    it.rx=Math.random()*TAU;it.ry=Math.random()*TAU;it.rz=Math.random()*TAU;
+    it.wx=(Math.random()-0.5)*20;it.wy=(Math.random()-0.5)*20;it.wz=(Math.random()-0.5)*20;
+    it.s=0.07+Math.random()*0.16;it.life=5+Math.random()*4;it.rest=false;
+  }
+}
+function updShards(dt){
+  const D=SHARDS;if(!D)return;let any=false;
+  for(let i=0;i<D.cap;i++){
+    const it=D.items[i];if(it.life<=0)continue;any=true;
+    it.life-=dt;
+    if(it.life<=0){D.mesh.setMatrixAt(i,_bzero);continue;}
+    if(!it.rest){
+      it.vy-=15*dt;it.x+=it.vx*dt;it.y+=it.vy*dt;it.z+=it.vz*dt;
+      if(it.vy<0){const gy=groundAt(it.x,it.z,0.1,it.y+0.3)+0.012;if(it.y<gy){it.y=gy;it.vy=-it.vy*0.3;it.vx*=0.55;it.vz*=0.55;it.wx*=0.5;it.wy*=0.5;it.wz*=0.5;if(it.vy<0.8){it.vy=0;it.rest=true;}}}
+      it.rx+=it.wx*dt;it.ry+=it.wy*dt;it.rz+=it.wz*dt;
+    }
+    const f=Math.min(1,it.life/0.5);
+    _be.set(it.rx,it.ry,it.rz);_bq.setFromEuler(_be);
+    D.mesh.setMatrixAt(i,_bm.compose(_b1.set(it.x,it.y,it.z),_bq,_bs.set(it.s*f,it.s*f*0.9,it.s*f)));
+  }
+  if(any||D.dirty){D.mesh.instanceMatrix.needsUpdate=true;D.dirty=any;}
+}
+
+// ---------- 受击 / 爆炸 ----------
+function brkWake(it){if(it.asleep){it.asleep=false;BRK.phys.push(it);}}
+// 沿 (dx,dy,dz) 给刚体一个冲量;pt 为命中点(产生力矩)
+function brkPush(it,dx,dy,dz,imp,pt){
+  const d=it.d;
+  if(imp<d.minImp)return;
+  brkWake(it);
+  it.v.x+=dx*imp;it.v.y+=dy*imp+imp*0.22;it.v.z+=dz*imp;
+  if(pt){
+    const rx=pt.x-it.p.x,ry=pt.y-it.p.y,rz=pt.z-it.p.z,k=imp*1.6/Math.max(0.15,d.r*it.s);
+    it.w.x+=(ry*dz-rz*dy)*k;it.w.y+=(rz*dx-rx*dz)*k;it.w.z+=(rx*dy-ry*dx)*k;
+  }else{it.w.x+=(Math.random()-0.5)*imp*2.4;it.w.z+=(Math.random()-0.5)*imp*2.4;}
+  const wl=it.w.length();if(wl>12)it.w.multiplyScalar(12/wl);
+}
+// 子弹 / 弹丸 / 爆炸破片命中。返回 true 表示这次命中被可破坏物吃掉(不再贴弹孔)
+function brkHit(it,dmg,pt,dir){
+  if(!it||!it.alive)return false;
+  if(it.kind==='glass'){shatterGlass(it,dir?dir.x:0,dir?dir.y:0,dir?dir.z:0);return true;}
+  const d=it.d;
+  it.hp-=dmg;
+  if(pt)sparks(pt.x,pt.y,pt.z,-dir.x,-dir.y,-dir.z,7,4.5,0xffd9a0);
+  if(d.loose||!d.explosive){
+    brkPush(it,dir.x,dir.y,dir.z,dmg*0.5/Math.sqrt(d.mass*it.s*it.s*it.s),pt);
+    if(Math.random()<0.5)AU.clang(it.p);
+  }
+  if(it.hp<=0){brkDestroy(it);return true;}
+  if(d.explosive){
+    it.smoke=Math.max(it.smoke,3);
+    if(d.fuse&&it.hp<d.hp*0.45&&it.fuse<=0){it.fuse=1.5+Math.random()*1.2;AU.fuse(it.p);}
+  }
+  return true;
+}
+function brkDestroy(it){
+  if(!it.alive)return;
+  const d=it.d;it.alive=false;BRK.stat.broken++;
+  if(d.breakable){
+    it.gone=true;it.col.off=true;brkHide(it);
+    spawnDebris(it.p.x,it.p.y,it.p.z,Math.round(16*it.s),0.85*it.s);
+    for(let i=0;i<6;i++)emit(PS.smoke,it.p.x+(Math.random()-0.5)*0.6,it.p.y,it.p.z+(Math.random()-0.5)*0.6,(Math.random()-0.5)*2,0.6+Math.random(),(Math.random()-0.5)*2,0.7+Math.random()*0.5,0.5*it.s,0.5,0.47,0.42,0.5,-0.1,2,2.2);
+    AU.thud(it.p,1);return;
+  }
+  if(d.explosive){
+    it.char=true;brkColor(it,0.13,0.12,0.115);
+    it.col.off=true;brkWake(it);
+    const a=Math.random()*TAU,sp=(d.upright?2.2:4.5)+Math.random()*3;
+    it.v.set(Math.cos(a)*sp,(d.upright?5.5:7)+Math.random()*3.5,Math.sin(a)*sp);
+    it.w.set((Math.random()-0.5)*(d.upright?3:11),(Math.random()-0.5)*4,(Math.random()-0.5)*(d.upright?3:11));
+    it.burn=d.burn;
+    blast(it.p.x,it.p.y,it.p.z,d.explosive,d.blastDmg,it);
+  }
+}
+// 爆炸:特效 + 伤害(敌人 / 玩家)+ 连锁引爆 + 掀飞附近的道具
+function blast(x,y,z,R,dmg,src){
+  BRK.stat.blasts++;
+  explode(_bp.set(x,y,z),R/6.5);
+  alertNoise(_bp,48);
+  for(const e of ENEMIES){
+    if(!e.alive)continue;
+    const ey=e.pos.y+(e.kind==='drone'?0:0.8),d=Math.hypot(e.pos.x-x,ey-y,e.pos.z-z);
+    if(d>R)continue;
+    const f=1-d/R;e.hp-=dmg*f;e.barT=2.2;if(!e.alerted)alertEnemy(e);e.lastSeen.copy(player.pos);
+    if(e.hp<=0)killEnemy(e);
+    else{e.stun=Math.max(e.stun,1.4*f);if(e.kind==='drone')e.vel.y+=3*f;}
+  }
+  const pp=player.pos,py=pp.y+0.9,pd=Math.hypot(pp.x-x,py-y,pp.z-z);
+  if(pd<R&&!player.dead&&los(x,y+0.2,z,pp.x,py,pp.z)){
+    const f=1-pd/R;
+    hurtPlayer(dmg*f*0.55,_bp);
+    const il=1/Math.max(0.3,pd);
+    player.vel.x+=(pp.x-x)*il*9*f;player.vel.z+=(pp.z-z)*il*9*f;player.vel.y=Math.max(player.vel.y,4.5*f);player.onGround=false;
+    player.shake=Math.max(player.shake,1);
+  }
+  for(const it of BRK.items){
+    if(!it.alive||it===src)continue;
+    const dx=it.p.x-x,dy=it.p.y-y,dz=it.p.z-z,d=Math.hypot(dx,dy,dz);
+    if(d>R*1.1)continue;
+    const f=1-d/(R*1.1),il=1/Math.max(0.35,d);
+    if(it.d.explosive){fxLater(0.1+Math.random()*0.32,()=>{if(it.alive)brkDestroy(it);});continue;}
+    brkPush(it,dx*il,dy*il*0.6,dz*il,Math.min(11,dmg*f*0.42/Math.sqrt(it.d.mass*it.s*it.s*it.s)),null);
+  }
+  for(const g of GLASS.items){
+    if(!g.alive)continue;
+    const d=Math.hypot(g.x-x,g.y-y,g.z-z);if(d>R*1.25)continue;
+    const il=1/Math.max(0.4,d);
+    fxLater(0.04+Math.random()*0.16,()=>{if(g.alive)shatterGlass(g,(g.x-x)*il,(g.y-y)*il,(g.z-z)*il);});
+  }
+}
+
+// ---------- 刚体步进 ----------
+function brkStep(it,dt){
+  const d=it.d,S=it.s,p=it.p,v=it.v,w=it.w,q=it.q;
+  v.y-=19*dt;
+  p.x+=v.x*dt;p.y+=v.y*dt;p.z+=v.z*dt;
+  const hx=w.x*dt*0.5,hy=w.y*dt*0.5,hz=w.z*dt*0.5,qx=q.x,qy=q.y,qz=q.z,qw=q.w;
+  q.x+=hx*qw+hy*qz-hz*qy;q.y+=hy*qw+hz*qx-hx*qz;q.z+=hz*qw+hx*qy-hy*qx;q.w+=-hx*qx-hy*qy-hz*qz;q.normalize();
+  _b1.set(0,1,0).applyQuaternion(q);
+  const ax=_b1,up=Math.abs(ax.y),hh=d.h*S*0.5,sup=lerp(d.r*S*0.8,brkCY(d,S),up);
+  const gy=(it.col.off=true,groundAt(p.x,p.z,Math.min(0.3,d.r*S*0.5),p.y+0.2));it.col.off=false;   // 自己的碰撞盒不能算地面
+  let rest=false;
+  if(p.y-sup<=gy){
+    p.y=gy+sup;
+    if(v.y<-2.2){
+      const imp=-v.y;v.y=imp*d.bounce;w.multiplyScalar(0.6);
+      emit(PS.smoke,p.x,gy+0.12,p.z,(Math.random()-0.5)*2,0.5,(Math.random()-0.5)*2,0.6,0.35+0.25*S,0.55,0.52,0.48,0.4,-0.1,2,2.2);
+      if(imp>4.5)AU.thud(p,clamp(d.mass/60,0.3,1.6));
+    }else v.y=0;
+    const f=Math.max(0,1-d.fric*dt);v.x*=f;v.z*=f;
+    w.multiplyScalar(Math.max(0,1-3.4*dt));
+    // 归位力矩:立着的扶正,倒下的放平(车只能立着)
+    let tx,ty,tz;
+    if(d.upright||up>0.72){tx=-ax.z;ty=0;tz=ax.x;}
+    else{const hl=Math.hypot(ax.x,ax.z)||1,hxx=ax.x/hl,hzz=ax.z/hl;tx=ax.y*hzz;ty=ax.z*hxx-ax.x*hzz;tz=-ax.y*hxx;}
+    const k=26*dt;w.x+=tx*k;w.y+=ty*k;w.z+=tz*k;
+    if(v.lengthSq()<0.05&&w.lengthSq()<0.4&&(up>0.985||(!d.upright&&up<0.07)))rest=true;
+  }
+  // 墙面 / 障碍:按半径推出并反弹
+  const r=Math.min(0.5,d.r*S*0.7);
+  for(let i=0;i<colliders.length;i++){
+    const b=colliders[i];if(b.off||b===it.col)continue;
+    if(p.y+hh*0.6<=b.y0||p.y-hh*0.6>=b.y1)continue;
+    if(p.x+r>b.x0&&p.x-r<b.x1&&p.z+r>b.z0&&p.z-r<b.z1){
+      const dx1=(p.x+r)-b.x0,dx2=b.x1-(p.x-r),dz1=(p.z+r)-b.z0,dz2=b.z1-(p.z-r),m=Math.min(dx1,dx2,dz1,dz2);
+      if(m===dx1){p.x=b.x0-r;if(v.x>0)v.x=-v.x*0.4;}else if(m===dx2){p.x=b.x1+r;if(v.x<0)v.x=-v.x*0.4;}
+      else if(m===dz1){p.z=b.z0-r;if(v.z>0)v.z=-v.z*0.4;}else{p.z=b.z1+r;if(v.z<0)v.z=-v.z*0.4;}
+      w.multiplyScalar(0.7);
+    }
+  }
+  if(p.y<-8){it.gone=true;it.asleep=true;it.col.off=true;brkHide(it);return;}
+  it.col.off=it.gone||v.lengthSq()>2.5;
+  if(rest){it.asleep=true;it.v.set(0,0,0);it.w.set(0,0,0);it.col.off=it.gone;}
+  brkSyncCol(it);brkWrite(it);
+}
+
+// ---------- 每帧 ----------
+function updBreak(dt){
+  if(!BRK.ready)return;
+  const cp=camera.position;
+  for(let i=0;i<BRK.items.length;i++){
+    const it=BRK.items[i];
+    if(it.fuse>0){it.fuse-=dt;if(it.fuse<=0&&it.alive){brkDestroy(it);continue;}}
+    if(it.burn>0||it.smoke>0){
+      const px=it.p.x,py=it.p.y+it.d.h*it.s*0.35,pz=it.p.z;
+      it.fireAcc+=dt*(it.burn>0?26:9);
+      while(it.fireAcc>=1){
+        it.fireAcc-=1;
+        if(it.burn>0){
+          emit(PS.fire,px+(Math.random()-0.5)*0.5,py,pz+(Math.random()-0.5)*0.5,(Math.random()-0.5)*0.8,1.4+Math.random()*1.6,(Math.random()-0.5)*0.8,0.35+Math.random()*0.35,0.45+Math.random()*0.45,0.95,1,1,1,-1.6,2.6,1.3);
+          if(Math.random()<0.35)emit(PS.smoke,px,py+0.5,pz,(Math.random()-0.5)*0.6,1.2+Math.random(),(Math.random()-0.5)*0.6,1.6+Math.random()*1.4,0.7+Math.random()*0.6,0.07,0.07,0.08,0.6,-0.4,1.1,2.2);
+        }else{
+          emit(PS.smoke,px+(Math.random()-0.5)*0.4,py,pz+(Math.random()-0.5)*0.4,(Math.random()-0.5)*0.5,0.9+Math.random()*0.8,(Math.random()-0.5)*0.5,1.2+Math.random(),0.4+Math.random()*0.4,0.12,0.12,0.13,0.5,-0.3,1.2,2.0);
+        }
+      }
+      if(it.burn>0)it.burn-=dt;
+      if(it.smoke>0)it.smoke-=dt;
+    }
+    // 悬浮车:存活且静止时轻微浮动(只在玩家附近更新,避免每帧重传整组矩阵)
+    if(it.alive&&it.asleep&&it.kind.charCodeAt(0)===99&&it.kind.charCodeAt(1)===97&&it.kind.charCodeAt(2)===114){
+      const dx=it.p.x-cp.x,dz=it.p.z-cp.z;
+      if(dx*dx+dz*dz<4900)brkWrite(it,Math.sin(G.time*1.7+it.phase)*0.035);
+    }
+  }
+  for(let i=BRK.phys.length-1;i>=0;i--){
+    const it=BRK.phys[i];brkStep(it,dt);
+    if(it.asleep){BRK.phys[i]=BRK.phys[BRK.phys.length-1];BRK.phys.pop();}
+  }
+  updShards(dt);
+}
+
+// ===== 28_vert.js : 垂直通行(梯子 / 楼梯 / 电梯)· 可进入大楼 · 空中轻轨站台 =====
+// 依赖:20_world.js(碰撞 / 合批)、22_props.js(道具库,可选)、26_landmarks.js(LM 材质)、27_break.js(可破坏玻璃)。
+// 玩家侧的梯子模式 / 台阶平滑 / 天花板检测在 30_actors.js;电梯随动与交互在下面的 updVert / updInteract。
+const VERT={ready:false,ladders:[],lifts:[],eHeld:false,stats:{ladders:0,flights:0,lifts:0,buildings:0}};
+const _vd=new THREE.Vector3();
+
+// 内圈三栋楼改成可进入(入口朝向见 side);两栋楼的屋顶可以爬梯子上去
+const HOLLOW_DEF=[[20,30,20,30,'w','义体大厦'],[-20,-10,20,36,'e','货运办公楼'],[10,34,-60,-46,'w','夜市公寓']];
+const ROOF_DEF=[[20,30,50,62,19.70,56,-1,0],[-20,-10,36,66,-20.30,50,-1,0]];     // [x0,x1,z0,z1,梯子 x,z,法线 x,z]
+for(const b of BLD){
+  for(const h of HOLLOW_DEF)if(b[0]===h[0]&&b[1]===h[1]&&b[2]===h[2]&&b[3]===h[3]){b.hollow=true;b.side=h[4];b.name=h[5];}
+  for(const h of ROOF_DEF)if(b[0]===h[0]&&b[1]===h[1]&&b[2]===h[2]&&b[3]===h[3]){b.roof=true;b.lad=[h[4],h[5],h[6],h[7]];}
+}
+
+// ---------------------------------------------------------------- 梯子
+// 梯子贴在墙面上,(nx,nz) 是朝外的法线;y0 底、y1 顶(翻上去之后站的高度)。off:梯子离墙的距离(楼顶挑檐要留出)
+function addLadder(x,z,nx,nz,y0,y1,off){
+  initLandMats();off=off||0;
+  const L={x,z,nx,nz,y0,y1};VERT.ladders.push(L);VERT.stats.ladders++;
+  const b=new KB(),H=y1-y0+1.05,ry=Math.atan2(nx,nz),zr=0.11+off,top=y1-y0;
+  for(const s of [-1,1]){
+    b.add(K.cyl(0.026,H,8,0),LM.steelD,s*0.25,H/2,zr);
+    // 顶部扶手:贴墙的梯子锚进墙里;屋檐挑出来的(off>0)改成跨过檐口落到屋面板上
+    if(off>0)b.add(K.tube([[s*0.25,H-0.01,zr],[s*0.25,H+0.03,zr-0.12],[s*0.25,top+0.02,-0.14]],0.026,6,8),LM.steelD);
+    else b.add(K.tube([[s*0.25,H-0.01,zr],[s*0.25,H+0.03,zr-0.12],[s*0.25,H-0.26,zr-0.42-off]],0.026,6,8),LM.steelD);
+    // 固定支架:从墙面伸到立柱(屋檐以上的不要,否则会悬空)
+    for(let y=0.5;y<(off>0?top-0.15:H-0.3);y+=1.5)b.add(K.box(0.04,0.04,zr+off,0),LM.steelD,s*0.25,y,(zr-off)/2);
+  }
+  for(let y=0.30;y<top-0.02;y+=0.30)b.add(K.cyl(0.015,0.50,6,0),LM.steel,0,y,zr,0,0,Math.PI/2);
+  kitStatic(b,x,y0,z,0,ry,0);
+  if(typeof occ==='function')occ(x+nx*0.7,z+nz*0.7,1.0);
+  return L;
+}
+
+// ---------------------------------------------------------------- 直跑楼梯
+// 从 (x,z) 起步,朝 dir('x+','x-','z+','z-')上升 n 级;每级 rise 高、tread 深;w 是梯段宽。踏步是实心盒(从 base 到踏面)
+function addFlight(x,z,dir,n,yBase,rise,tread,w,mat){
+  mat=mat||LM.conc;VERT.stats.flights++;
+  const ax=dir[0]==='x',sg=dir[1]==='+'?1:-1;
+  for(let i=0;i<n;i++){
+    const a=sg*i*tread,b=sg*(i+1)*tread,lo=Math.min(a,b),hi=Math.max(a,b),top=yBase+(i+1)*rise;
+    if(ax)addBox(mat,x+lo,yBase,z-w/2,x+hi,top,z+w/2,{ut:2,vt:2});
+    else addBox(mat,x-w/2,yBase,z+lo,x+w/2,top,z+hi,{ut:2,vt:2});
+  }
+}
+
+// ---------------------------------------------------------------- 电梯
+// 井道 [x0,x1]×[z0,z1],门朝 door('w'|'e'|'n'|'s'),stops 为各层地面标高。轿厢 / 厅门是独立 Mesh,碰撞盒每帧跟随。
+function addLift(o){
+  initLandMats();
+  const door=o.door||'w',stops=o.stops,labels=o.labels||stops.map((y,i)=>(i+1)+' 层');
+  const horiz=door==='w'||door==='e',D=horiz?o.x1-o.x0:o.z1-o.z0,W=horiz?o.z1-o.z0:o.x1-o.x0;
+  const cx=(o.x0+o.x1)/2,cz=(o.z0+o.z1)/2,th=door==='w'?0:door==='e'?Math.PI:door==='n'?-Math.PI/2:Math.PI/2;
+  const T=0.12,dw=o.dw||1.3,dh=2.3,H=stops[stops.length-1]+(o.head||3.0),wallM=o.mat||LM.body;
+  // 局部 → 世界:局部 x 为进深(门在 -D/2),z 为门所在的切向
+  const wr=(lx0,lx1,lz0,lz1)=>th===0?[cx+lx0,cz+lz0,cx+lx1,cz+lz1]:th===Math.PI?[cx-lx1,cz-lz1,cx-lx0,cz-lz0]:th===Math.PI/2?[cx+lz0,cz-lx1,cx+lz1,cz-lx0]:[cx-lz1,cz+lx0,cx-lz0,cz+lx1];
+  const wp=(lx,lz)=>{const r=wr(lx,lx,lz,lz);return [(r[0]+r[2])/2,(r[1]+r[3])/2];};
+  const L={o,door,stops,labels,y:stops[0],cur:0,target:0,v:0,open:1,state:'open',timer:6,cols:[],doors:[],btns:[],cab:null,ry:th,cx,cz,D,W,T,dw,dh,H,doorPts:[],inside:null,cs:Math.cos(th),sn:Math.sin(th),disp:null,shown:'',calls:[]};
+  // ---- 井道(静态)
+  const b=new KB(),fx=-D/2+T/2,jw=(W-dw)/2;
+  b.add(K.box(T,H,W,0.01),wallM,D/2-T/2,H/2,0);
+  for(const s of [-1,1])b.add(K.box(D-T,H,T,0.01),wallM,0,H/2,s*(W/2-T/2));
+  for(const s of [-1,1])b.add(K.box(T,H,jw,0.01),wallM,fx,H/2,s*(dw/2+jw/2));
+  for(let i=0;i<stops.length;i++){
+    const y0=stops[i]+dh,y1=i<stops.length-1?stops[i+1]:H;
+    if(y1>y0+0.01)b.add(K.box(T,y1-y0,dw,0.01),wallM,fx,(y0+y1)/2,0);
+    if(i===0&&stops[0]>0.02)b.add(K.box(T,stops[0],dw,0),LM.conc,fx,stops[0]/2,0);
+    for(const s of [-1,1])b.add(K.box(0.03,dh,0.05,0),LM.glowC,fx-T/2-0.012,stops[i]+dh/2,s*(dw/2+0.05));
+    b.add(K.box(0.03,0.06,dw,0),LM.glowC,fx-T/2-0.012,stops[i]+dh+0.10,0);
+    b.add(K.box(0.05,0.26,0.14,0.006),LM.panel,fx-T/2-0.02,stops[i]+1.15,dw/2+0.24);
+    b.add(K.cyl(0.035,0.02,10,0),LM.glowA,fx-T/2-0.05,stops[i]+1.15,dw/2+0.24,0,0,Math.PI/2);
+    b.add(K.box(0.03,0.32,1.06,0.006),LM.steelD,fx-T/2-0.012,stops[i]+dh+0.36,0);      // 楼层显示屏的边框
+    L.doorPts.push(wp(-D/2-0.9,0));
+  }
+  b.add(K.box(D+0.3,0.22,W+0.3,0.02),LM.steelD,0,H+0.11,0);
+  kitStatic(b,cx,0,cz,0,th,0);
+  // 井道壁的碰撞盒(全高静态):后壁 / 两侧壁 / 门两侧墙垛 / 各层门楣
+  const wc=(lx0,lx1,lz0,lz1,y0,y1)=>{const r=wr(lx0,lx1,lz0,lz1);addCollider(r[0],y0,r[1],r[2],y1,r[3]);};
+  wc(D/2-T,D/2,-W/2,W/2,0,H);wc(-D/2,D/2,-W/2,-W/2+T,0,H);wc(-D/2,D/2,W/2-T,W/2,0,H);
+  wc(-D/2,-D/2+T,-W/2,-dw/2,0,H);wc(-D/2,-D/2+T,dw/2,W/2,0,H);
+  for(let i=0;i<stops.length;i++){const y0=stops[i]+dh,y1=i<stops.length-1?stops[i+1]:H;if(y1>y0+0.01)wc(-D/2,-D/2+T,-dw/2,dw/2,y0,y1);}
+  // 楼层显示屏:每层门楣上方,显示轿厢所在层与运行方向(同一口井共用一张画布)
+  const dc=cvs(256,64),dctx=dc.getContext('2d'),dtex=tex(dc,{aniso:4});
+  const dmat=new THREE.MeshBasicMaterial({map:dtex,color:new THREE.Color(1.25,1.25,1.25)});
+  const dgrp=new THREE.Group();dgrp.position.set(cx,0,cz);dgrp.rotation.y=th;scene.add(dgrp);
+  for(let i=0;i<stops.length;i++){
+    const m=new THREE.Mesh(GEO.plane,dmat);m.position.set(-D/2-0.030,stops[i]+dh+0.36,0);m.rotation.y=-Math.PI/2;m.scale.set(0.96,0.24,1);dgrp.add(m);
+  }
+  L.disp={ctx:dctx,tex:dtex};
+  // ---- 厅门(每层两扇,滑动)
+  for(let i=0;i<stops.length;i++){
+    const g=new THREE.Group();g.position.set(cx,stops[i],cz);g.rotation.y=th;scene.add(g);
+    const pair=[];
+    for(const s of [-1,1]){
+      const pb=new KB();pb.add(K.box(0.05,dh,dw/2-0.01,0.004),LM.panel,0,dh/2,0);pb.add(K.box(0.07,0.46,0.035,0),LM.steelD,-0.01,dh/2,-s*(dw/4-0.09));
+      const pg=new THREE.Group();pg.position.set(fx,0,s*dw/4);g.add(pg);
+      for(const {geo,mat} of pb.bake()){const m=new THREE.Mesh(geo,mat);m.castShadow=m.receiveShadow=!mat.isMeshBasicMaterial;pg.add(m);}
+      pair.push({pg,s});
+    }
+    const r=wr(-D/2,-D/2+T,-dw/2,dw/2);
+    L.doors.push({pair,col:addCollider(r[0],stops[i],r[1],r[2],stops[i]+dh,r[3],{noNav:true}),o:-1});
+  }
+  // ---- 轿厢
+  const ci=T+0.03,Dc=D-2*ci,Wc=W-2*ci,ch=2.45,cj=(Wc-dw)/2;
+  const cb=new KB();
+  cb.add(K.box(Dc,0.14,Wc,0.01),LM.tread,0,-0.07,0);
+  cb.add(K.box(Dc,0.10,Wc,0.01),LM.steelD,0,ch+0.05,0);
+  cb.add(K.box(0.06,ch,Wc,0.008),LM.panel,Dc/2-0.03,ch/2,0);
+  for(const s of [-1,1])cb.add(K.box(Dc-0.06,ch,0.06,0.008),LM.panel,-0.03,ch/2,s*(Wc/2-0.03));
+  for(const s of [-1,1])cb.add(K.box(0.06,ch,cj,0.008),LM.panel,-Dc/2+0.03,ch/2,s*(dw/2+cj/2));
+  cb.add(K.box(0.06,ch-dh,dw,0.008),LM.panel,-Dc/2+0.03,(ch+dh)/2,0);
+  cb.add(K.box(Dc*0.5,0.03,0.14,0),LM.glowW,0,ch-0.005,0);
+  for(const s of [-1,1])cb.add(K.box(0.03,ch,0.03,0),LM.glowC,Dc/2-0.065,ch/2,s*(Wc/2-0.07));
+  const nb=stops.length,py0=0.98-(nb-1)*0.11,bz=Wc/2-0.42;
+  cb.add(K.box(0.03,0.26+nb*0.22,0.30,0.006),LM.steelD,Dc/2-0.075,py0+(nb-1)*0.11,bz);
+  for(let i=0;i<nb;i++)cb.add(K.box(0.03,0.13,0.13,0.006),LM.glowA,Dc/2-0.095,py0+i*0.22,bz);
+  const cab=new THREE.Group();cab.position.set(cx,L.y,cz);cab.rotation.y=th;scene.add(cab);
+  for(const {geo,mat} of cb.bake()){const m=new THREE.Mesh(geo,mat);m.castShadow=m.receiveShadow=!mat.isMeshBasicMaterial;cab.add(m);}
+  L.cab=cab;
+  const col=(lx0,lx1,lz0,lz1,d0,d1)=>{const r=wr(lx0,lx1,lz0,lz1),c=addCollider(r[0],L.y+d0,r[1],r[2],L.y+d1,r[3],{noNav:true});return {c,d0,d1};};
+  L.cols.push(col(-D/2,Dc/2,-Wc/2,Wc/2,-0.14,0));               // 地板(一直铺到厅门口)
+  L.cols.push(col(-Dc/2,Dc/2,-Wc/2,Wc/2,ch,ch+0.10));       // 顶
+  L.cols.push(col(Dc/2-0.06,Dc/2,-Wc/2,Wc/2,0,ch));         // 后壁
+  L.cols.push(col(-Dc/2,Dc/2,-Wc/2,-Wc/2+0.06,0,ch));       // 侧壁
+  L.cols.push(col(-Dc/2,Dc/2,Wc/2-0.06,Wc/2,0,ch));
+  L.cols.push(col(-Dc/2,-Dc/2+0.06,-Wc/2,-dw/2,0,ch));      // 门侧墙垛
+  L.cols.push(col(-Dc/2,-Dc/2+0.06,dw/2,Wc/2,0,ch));
+  L.inside=wr(-Dc/2+0.06,Dc/2-0.06,-Wc/2+0.06,Wc/2-0.06);
+  for(let i=0;i<nb;i++){
+    const r=wr(Dc/2-0.13,Dc/2-0.06,bz-0.08,bz+0.08);
+    L.btns.push({x0:r[0],z0:r[1],x1:r[2],z1:r[3],y0:0,y1:0,by:py0+i*0.22,i,label:labels[i]});
+  }
+  liftSync(L);
+  VERT.lifts.push(L);VERT.stats.lifts++;
+  return L;
+}
+function liftSync(L){
+  for(const k of L.cols){k.c.y0=L.y+k.d0;k.c.y1=L.y+k.d1;}
+  for(const b of L.btns){b.y0=L.y+b.by-0.08;b.y1=L.y+b.by+0.08;}
+  L.cab.position.y=L.y;
+}
+// 呼叫 / 选层:i 为目标层序号。运行中不中途折返,新呼叫排进队列,到达后依次响应
+// 状态:open(门开着等客) → closing → closed(门关着待命)/ moving → opening → open
+function liftGo(L,i){
+  if(i<0||i>=L.stops.length)return;
+  if(L.state==='moving'){if(i!==L.target&&L.calls.indexOf(i)<0)L.calls.push(i);return;}
+  if(L.state==='closed'&&i===L.cur){L.state='opening';return;}      // 轿厢就在本层:开门
+  if(i===L.target)return;
+  L.target=i;
+  if(L.state==='open'||L.state==='closed')L.state='closing';
+}
+function liftStep(L,dt){
+  const p=player;
+  if(L.state==='open'){
+    L.timer-=dt;
+    if(L.timer<=0){if(L.calls.length)L.target=L.calls.shift();L.state='closing';}
+  }
+  else if(L.state==='closing'){
+    // 光幕:门口有人时不开门(重新打开),人走开后再关
+    if(liftBlocked(L))L.state='opening';
+    else{
+      L.open=Math.max(0,L.open-dt/0.55);
+      if(L.open<=0){
+        if(L.target===L.cur&&L.calls.length)L.target=L.calls.shift();
+        if(L.target!==L.cur){L.state='moving';L.v=0;}else L.state='closed';
+      }
+    }
+  }
+  else if(L.state==='opening'){L.open=Math.min(1,L.open+dt/0.55);if(L.open>=1){L.state='open';L.timer=(L.target!==L.cur||L.calls.length)?1.5:5;}}
+  else if(L.state==='moving'){
+    const ty=L.stops[L.target],rem=ty-L.y,sg=rem>0?1:-1;
+    L.v=Math.min(3.4,Math.sqrt(2*2.4*Math.abs(rem))+0.06);          // 接近目标层时按制动距离减速
+    let dy=sg*L.v*dt;
+    if(Math.abs(dy)>=Math.abs(rem)){dy=rem;L.y=ty;L.cur=L.target;L.v=0;L.state='opening';}else L.y+=dy;
+    liftSync(L);
+    // 轿厢里的乘客跟着走
+    const r=L.inside;
+    if(p.pos.x>r[0]&&p.pos.x<r[2]&&p.pos.z>r[1]&&p.pos.z<r[3]&&p.pos.y>L.y-0.45&&p.pos.y<L.y+0.6)p.pos.y+=dy;
+  }
+  for(let i=0;i<L.doors.length;i++){
+    const d=L.doors[i],o=i===L.cur?L.open:0;
+    if(o!==d.o){d.o=o;for(const q of d.pair)q.pg.position.z=q.s*(dw4(L)+o*(L.dw/2-0.02));}
+    d.col.off=(i===L.cur&&L.open>0.8);          // 门开着时碰撞盒关掉,人才能进出
+  }
+  liftDraw(L);
+}
+function dw4(L){return L.dw/4;}
+// 玩家是否站在当前层的门口(门洞前后 0.5 m 内)
+function liftBlocked(L){
+  const p=player,dx=p.pos.x-L.cx,dz=p.pos.z-L.cz,lx=dx*L.cs-dz*L.sn,lz=dx*L.sn+dz*L.cs;
+  return lx>-L.D/2-0.5&&lx<-L.D/2+L.T+0.5&&Math.abs(lz)<L.dw/2+0.12&&Math.abs(p.pos.y-L.stops[L.cur])<1.6;
+}
+// 楼层显示屏:只在内容变化时重画画布
+function liftDraw(L){
+  const d=L.disp,dir=L.state==='moving'?(L.stops[L.target]>L.y?1:-1):0,key=dir+'|'+L.cur;
+  if(key===L.shown)return;L.shown=key;
+  const c=d.ctx;c.fillStyle='#06090d';c.fillRect(0,0,256,64);
+  c.fillStyle='#ff9a2e';c.beginPath();
+  if(dir>0){c.moveTo(22,46);c.lineTo(40,18);c.lineTo(58,46);}
+  else if(dir<0){c.moveTo(22,18);c.lineTo(40,46);c.lineTo(58,18);}
+  else c.rect(26,26,28,12);
+  c.fill();
+  c.font='bold 40px "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif';c.textAlign='center';c.textBaseline='middle';
+  c.fillText(L.labels[L.cur],150,34);
+  d.tex.needsUpdate=true;
+}
+function resetVert(){
+  for(const L of VERT.lifts){L.y=L.stops[0];L.cur=0;L.target=0;L.v=0;L.open=1;L.state='open';L.timer=6;L.calls.length=0;liftSync(L);for(const d of L.doors)d.o=-1;}
+}
+
+// ---------------------------------------------------------------- 空中轻轨站台(楼梯塔 + 电梯)
+const RAIL={PY:13.5,X0:1.45,X1:8.0,Z0:-16,Z1:16,TX0:8.0,TX1:10.6,TZ0:-5.7,TZ1:-0.9};
+function buildRailStation(){
+  const PY=RAIL.PY,X0=RAIL.X0,X1=RAIL.X1,Z0=RAIL.Z0,Z1=RAIL.Z1,TX0=RAIL.TX0,TX1=RAIL.TX1,TZ0=RAIL.TZ0,TZ1=RAIL.TZ1,TOP=PY+3.1;
+  // ---- 站台板 + 盲道警示带
+  addBox(M.concrete,X0,PY-0.30,Z0,X1,PY,Z1,{ut:4,vt:4,bottom:true});
+  addBox(M.band[1],X0+0.12,PY,Z0+0.3,X0+0.62,PY+0.012,Z1-0.3,{collide:false});
+  // ---- 玻璃栏板(可打碎):轨道侧、东缘(留出楼梯口 / 电梯门)、南北两端
+  const pane=(x0,z0,x1,z1)=>{
+    const len=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(len/2.0));
+    for(let i=0;i<=n;i++){const t=i/n,px=x0+(x1-x0)*t,pz=z0+(z1-z0)*t;addBox(M.metalDark,px-0.04,PY,pz-0.04,px+0.04,PY+1.24,pz+0.04,{collide:false});}
+    for(let i=0;i<n;i++){const a=i/n,c=(i+1)/n;brkGlassBox(x0+(x1-x0)*a,PY,z0+(z1-z0)*a,x0+(x1-x0)*c,PY+1.2,z0+(z1-z0)*c);}
+  };
+  pane(1.50,Z0,1.56,Z1);
+  pane(X1-0.06,Z0,X1,TZ0);pane(X1-0.06,TZ1,X1,0.2);pane(X1-0.06,2.6,X1,Z1);
+  pane(1.56,Z0,X1-0.06,Z0+0.06);pane(1.56,Z1-0.06,X1-0.06,Z1);
+  // ---- 站台下的立柱 + 轨道一侧的托架
+  const b=new KB();
+  for(const z of [-15,-9,9,15]){
+    addBox(M.white,7.3,0,z-0.3,7.9,PY-0.3,z+0.3,{ut:2,vt:2});
+    if(typeof occ==='function')occ(7.6,z,0.9);
+  }
+  for(let z=-14;z<=14;z+=4)b.add(K.box(0.60,0.34,0.30,0.02),LM.steelD,1.80,PY-0.47,z);
+  // ---- 雨棚
+  const CY=PY+3.6;
+  addBox(M.metalDark,1.25,CY,-16.6,8.25,CY+0.14,16.6,{ut:4,vt:4,bottom:true});
+  for(const z of [-15.5,-9.5,-3.5,3.5,9.5,15.5]){
+    addBox(M.metal,7.72,PY,z-0.08,7.88,CY,z+0.08,{collide:false});
+    addBox(M.metal,1.3,CY-0.16,z-0.06,7.9,CY,z+0.06,{collide:false});
+  }
+  addBox(M.metal,7.72,CY-0.16,-16,7.88,CY,16,{collide:false});
+  addBox(M.neon.teal,1.5,CY-0.05,-16,1.62,CY,-0.6,{collide:false});addBox(M.neon.teal,1.5,CY-0.05,0.6,1.62,CY,16,{collide:false});
+  addBox(M.neon.pink,7.9,CY-0.05,-16,8.02,CY,16,{collide:false});
+  // ---- 楼梯塔:5 段 × 9 级 × 0.30 = 13.5 m,折返式(西梯道向北、东梯道向南)
+  const wM=M.white,wD=M.metalDark,wo={ut:3,vt:3};
+  addBox(wM,TX1-0.1,0,TZ0,TX1,TOP,TZ1,wo);                                  // 东墙
+  addBox(wM,TX0+0.1,0,TZ0,TX1-0.1,TOP,TZ0+0.1,wo);                          // 北墙
+  addBox(wM,TX0,0,TZ0,TX0+0.1,PY,TZ1,wo);                                   // 西墙(站台以下)
+  addBox(wM,TX0,PY,TZ0,TX0+0.1,TOP,TZ0+0.08,wo);                            // 西墙(站台以上,留出顶部平台开口)
+  addBox(wM,TX0,PY,TZ0+1.28,TX0+0.1,TOP,TZ1,wo);
+  addBox(wM,TX0,PY+2.5,TZ0+0.08,TX0+0.1,TOP,TZ0+1.28,wo);
+  addBox(wM,TX0+0.1,0,TZ1-0.1,8.7,TOP,TZ1,wo);addBox(wM,9.9,0,TZ1-0.1,TX1-0.1,TOP,TZ1,wo);   // 南墙(留门洞)
+  addBox(wM,8.7,2.3,TZ1-0.1,9.9,TOP,TZ1,wo);
+  addBox(wD,9.25,0,-4.42,9.35,TOP,-1.9,wo);                                 // 两梯道之间的隔墙
+  addBox(wD,TX0-0.1,TOP,TZ0-0.1,TX1+0.1,TOP+0.15,TZ1+0.1,{bottom:true});
+  addBox(M.neon.teal,TX1,0,TZ0,TX1+0.03,TOP,TZ0+0.06,{collide:false});addBox(M.neon.teal,TX1,0,TZ1-0.06,TX1+0.03,TOP,TZ1,{collide:false});
+  addBox(M.neon.teal,TX1,PY-0.06,TZ0,TX1+0.04,PY,TZ1,{collide:false});
+  const TR=0.28,RS=0.30,ZS=-1.9,ZN=-4.42,lo={ut:2,vt:2,bottom:true};
+  for(let k=0;k<5;k++){
+    const yb=k*2.7,west=k%2===0,yl=yb+2.7;
+    if(west)addFlight(8.675,ZS,'z-',9,yb,RS,TR,1.15,M.concrete);
+    else addFlight(9.925,ZN,'z+',9,yb,RS,TR,1.15,M.concrete);
+    if(west)addBox(M.concrete,8.1,yl-0.2,TZ0+0.1,10.5,yl,ZN,lo);            // 北平台(2.7 / 8.1 / 13.5)
+    else addBox(M.concrete,8.1,yl-0.2,ZS,10.5,yl,TZ1-0.1,lo);               // 南平台(5.4 / 10.8)
+  }
+  // ---- 电梯:地面广场 ⇄ 站台,门朝西
+  addLift({x0:TX0,x1:TX1,z0:0.2,z1:2.6,door:'w',stops:[0.14,PY],labels:['广场','轻轨站台']});
+  // ---- 标识 / 补给
+  addSign('第 9 区 · 中央站','#19b6d8',false,4.8,PY+2.75,Z0+0.1,Math.PI,4.6,0.8,false);
+  addSign('轻轨 · 环线','#ffb020',false,4.8,PY+2.75,Z1-0.1,0,3.6,0.7,false);
+  addSign('轻轨站 ↑ 电梯','#19b6d8',false,7.96,3.3,1.4,-Math.PI/2,2.2,0.5,false);
+  addSign('轻轨站 ↑ 楼梯','#19b6d8',false,9.3,2.78,TZ1+0.04,0,2.0,0.46,false);
+  PICKUP_DEF.push(['ammo',5.4,-10,PY],['health',5.4,10,PY]);
+  MAPRECT.push([TX0,TZ0,TX1,2.6,TOP]);
+  if(typeof occ==='function'){for(const z of [-5,-3,-1.4,1.4])occ(9.3,z,2.3);occ(9.3,-0.35,1.3);occ(7.0,1.4,1.2);}
+  kitStatic(b,0,0,0);
+}
+
+// ---------------------------------------------------------------- 可进入大楼
+// 外墙(窗洞 + 可破坏玻璃)+ 楼板 + 核心筒(折返楼梯 / 电梯)+ 屋顶。side:入口朝向 's'(+z) 'n'(-z) 'e'(+x) 'w'(-x)
+function hollowBuilding(x0,x1,z0,z1,H,side,name){
+  initLandMats();VERT.stats.buildings++;
+  const FH=3.6,Y0=0.14,n=Math.max(2,Math.round((H-1.24)/FH)),yR=Y0+n*FH,T=0.3,PAR=1.1;
+  const sn=side==='s'||side==='n',W=sn?x1-x0:z1-z0,D=sn?z1-z0:x1-x0;
+  // 局部 (u,v) → 世界矩形:u 沿立面,v 为进深(入口在 v=D)
+  const R=(u0,u1,v0,v1)=>side==='s'?[x0+u0,z0+v0,x0+u1,z0+v1]:side==='n'?[x1-u1,z1-v1,x1-u0,z1-v0]:side==='e'?[x0+v0,z1-u1,x0+v1,z1-u0]:[x1-v1,z0+u0,x1-v0,z0+u1];
+  const B=(mat,u0,u1,v0,v1,y0,y1,opt)=>{const r=R(u0,u1,v0,v1);addBox(mat,Math.min(r[0],r[2]),y0,Math.min(r[1],r[3]),Math.max(r[0],r[2]),y1,Math.max(r[1],r[3]),opt||{});};
+  const P=(u,v)=>{const r=R(u,u,v,v);return [(r[0]+r[2])/2,(r[1]+r[3])/2];};
+  const glassAt=(u0,u1,v0,v1,y0,y1)=>{const r=R(u0,u1,v0,v1);brkGlassBox(Math.min(r[0],r[2]),y0,Math.min(r[1],r[3]),Math.max(r[0],r[2]),y1,Math.max(r[1],r[3]));};
+  const rnd=mulberry32((x0*31+z0*17+7)|0);
+  const wallM=M.white,slabM=M.concrete,coreM=M.concrete,wo={ut:3,vt:3},so={ut:4,vt:4,bottom:true};
+  B(slabM,0,W,0,D,0,Y0,wo);                                                  // 基座(地面层)
+  // ---- 外墙:每面按 3.4 m 一开间,立柱通高,窗下墙 / 窗上墙逐层,窗洞里是可打碎的玻璃
+  const faces=[
+    {L:W,front:true,box:(a0,a1,y0,y1)=>B(wallM,a0,a1,D-T,D,y0,y1,wo),gl:(a0,a1,y0,y1)=>glassAt(a0,a1,D-0.15,D-0.15,y0,y1)},
+    {L:W,box:(a0,a1,y0,y1)=>B(wallM,a0,a1,0,T,y0,y1,wo),gl:(a0,a1,y0,y1)=>glassAt(a0,a1,0.15,0.15,y0,y1)},
+    {L:D-2*T,box:(a0,a1,y0,y1)=>B(wallM,0,T,T+a0,T+a1,y0,y1,wo),gl:(a0,a1,y0,y1)=>glassAt(0.15,0.15,T+a0,T+a1,y0,y1)},
+    {L:D-2*T,box:(a0,a1,y0,y1)=>B(wallM,W-T,W,T+a0,T+a1,y0,y1,wo),gl:(a0,a1,y0,y1)=>glassAt(W-0.15,W-0.15,T+a0,T+a1,y0,y1)}
+  ];
+  for(const f of faces){
+    const nb=Math.max(2,Math.round(f.L/3.4)),bw=f.L/nb,pw=0.5,doorBay=f.front?Math.floor(nb/2):-1;
+    for(let i=0;i<=nb;i++)f.box(Math.max(0,i*bw-pw/2),Math.min(f.L,i*bw+pw/2),0,yR+PAR);
+    for(let i=0;i<nb;i++){
+      const a0=i*bw+pw/2,a1=(i+1)*bw-pw/2;
+      for(let k=0;k<n;k++){
+        const yk=Y0+k*FH,sill=k===0?0.45:0.9,head=2.8;
+        if(!(k===0&&i===doorBay)){f.box(a0,a1,yk,yk+sill);f.gl(a0,a1,yk+sill,yk+head);}
+        f.box(a0,a1,yk+head,k===n-1?yR+PAR:yk+FH);
+      }
+    }
+  }
+  const band=M.band[Math.abs(x0+z0)%M.band.length],bo={collide:false};
+  B(band,-0.04,W+0.04,-0.04,0.34,yR+PAR,yR+PAR+0.12,bo);B(band,-0.04,W+0.04,D-0.34,D+0.04,yR+PAR,yR+PAR+0.12,bo);
+  B(band,-0.04,0.34,0.34,D-0.34,yR+PAR,yR+PAR+0.12,bo);B(band,W-0.34,W+0.04,0.34,D-0.34,yR+PAR,yR+PAR+0.12,bo);
+  // ---- 楼板(围着核心筒,楼梯间 / 电梯井留洞)
+  const cu0=W/2-2.45,cu1=W/2+2.45,cv0=D/2-2.3,cv1=D/2+2.3,E=0.05;
+  for(let k=1;k<=n;k++){
+    const yt=Y0+k*FH,yb=yt-0.25;
+    B(slabM,E,cu0,E,D-E,yb,yt,so);B(slabM,cu1,W-E,E,D-E,yb,yt,so);B(slabM,cu0,cu1,E,cv0,yb,yt,so);B(slabM,cu0,cu1,cv1,D-E,yb,yt,so);
+    B(slabM,cu0+0.2,cu0+2.4,cv1-1.3,cv1-0.2,yb,yt,so);                   // 楼梯间南侧平台
+    B(slabM,cu0+0.55,cu0+1.95,cv1-0.2,cv1,yb,yt,so);                      // 楼梯间门洞的过门石
+    B(slabM,cu0+3.0,cu0+4.3,cv1-0.2,cv1,yb,yt,so);                        // 电梯门洞的过门石
+  }
+  // ---- 核心筒
+  const CH=yR+2.8;
+  B(coreM,cu0,cu0+0.2,cv0,cv1,0,CH,wo);B(coreM,cu1-0.2,cu1,cv0,cv1,0,CH,wo);B(coreM,cu0+0.2,cu1-0.2,cv0,cv0+0.2,0,CH,wo);
+  B(coreM,cu0+0.2,cu0+0.55,cv1-0.2,cv1,0,CH,wo);B(coreM,cu0+1.95,cu0+3.0,cv1-0.2,cv1,0,CH,wo);B(coreM,cu0+4.3,cu1-0.2,cv1-0.2,cv1,0,CH,wo);
+  for(let k=0;k<=n;k++){
+    const yk=Y0+k*FH,yn=k<n?yk+FH:CH;
+    if(yn>yk+2.3){B(coreM,cu0+0.55,cu0+1.95,cv1-0.2,cv1,yk+2.3,yn,wo);B(coreM,cu0+3.0,cu0+4.3,cv1-0.2,cv1,yk+2.3,yn,wo);}
+  }
+  B(coreM,cu0+2.4,cu0+2.6,cv0+0.2,cv1-0.2,0,CH,wo);                         // 楼梯间 / 电梯井隔墙
+  B(coreM,cu0+2.6,cu1-0.2,cv1-2.5,cv1-2.3,0,CH,wo);                          // 电梯井北壁
+  B(M.roof,cu0-0.12,cu1+0.12,cv0-0.12,cv1+0.12,CH,CH+0.2,{bottom:true});     // 楼梯间屋顶
+  // ---- 折返楼梯:每层两段 × 6 级 × 0.30
+  const A0=cu0+0.2,A1=cu0+1.25,B0=cu0+1.35,B1=cu0+2.4,VS=cv1-1.3,VN=cv0+1.26,TR=0.34,st={ut:2,vt:2,bottom:true};
+  B(coreM,A1,B0,VN,VS,0,CH,wo);
+  VERT.stats.flights+=n*2;
+  for(let k=0;k<n;k++){
+    const yk=Y0+k*FH;
+    for(let i=0;i<6;i++){
+      B(slabM,A0,A1,VS-TR*(i+1),VS-TR*i,yk,yk+0.30*(i+1),st);               // 西梯道:向北上行
+      B(slabM,B0,B1,VN+TR*i,VN+TR*(i+1),yk+1.8,yk+1.8+0.30*(i+1),st);      // 东梯道:向南上行
+    }
+    B(slabM,A0,B1,cv0+0.2,VN,yk+1.6,yk+1.8,st);                             // 北平台
+  }
+  // ---- 电梯:大堂 → 各层 → 屋顶
+  const sr=R(cu0+2.6,cu1-0.2,cv1-2.3,cv1-0.2),stops=[];
+  for(let k=0;k<=n;k++)stops.push(Y0+k*FH);
+  addLift({x0:Math.min(sr[0],sr[2]),x1:Math.max(sr[0],sr[2]),z0:Math.min(sr[1],sr[3]),z1:Math.max(sr[1],sr[3]),door:side,stops,
+    labels:stops.map((y,k)=>k===0?'大堂':k===n?'屋顶':k+' 层'),mat:LM.conc,head:2.8});
+  // ---- 室内灯带 / 家具(可破坏道具) / 补给
+  const glow=neonMat(0xfff0cc,1.3);
+  for(let k=0;k<n;k++){
+    const yc=Y0+k*FH+FH-0.27;
+    for(const u of [(cu0-0.9)/2,(cu1+W)/2])for(const v of [D*0.28,D*0.72])B(glow,u-0.06,u+0.06,v-1.1,v+1.1,yc,yc+0.02,bo);
+  }
+  const put=(kind,u,v,y,ry)=>{const p=P(u,v);return brkAdd(kind,p[0],y,p[1],ry||0);};
+  // 家具靠墙放,不挡楼梯门 / 电梯门
+  put('table',0.95,D-1.1,Y0,Math.PI/2);put('box',W-1.1,D-1.3,Y0,0.3);put('bin',W-0.9,D-2.3,Y0,0);
+  for(let k=1;k<n;k++){const y=Y0+k*FH;put('box',1.0,1.2,y,rnd()*0.6);put('box',W-1.1,D-1.3,y,rnd()*0.6);put('table',0.95,D*0.5,y,Math.PI/2);}
+  let p=P(cu0-1.0,D*0.28);PICKUP_DEF.push(['ammo',p[0],p[1],Y0+FH*Math.min(2,n-1)]);
+  p=P(W*0.25,D*0.25);PICKUP_DEF.push(['health',p[0],p[1],yR]);
+  // ---- 入口标识
+  p=P(W/2,D+0.10);
+  addSign(name||'大厦','#19b6d8',false,p[0],Y0+3.25,p[1],side==='s'?0:side==='n'?Math.PI:side==='e'?Math.PI/2:-Math.PI/2,4.4,0.85,false);
+  // 门口留空:街道道具不要摆到入口正前方(门洞中心按开间算,不一定在立面正中)
+  if(typeof occ==='function'){
+    const nb2=Math.max(2,Math.round(W/3.4)),du=(Math.floor(nb2/2)+0.5)*W/nb2;
+    for(const d of [1.0,2.4,3.8]){const q=P(du,D+d);occ(q[0],q[1],1.6);}
+  }
+  MAPRECT.push([x0,z0,x1,z1,yR]);
+}
+
+// ---------------------------------------------------------------- 组装
+function buildVerticals(){
+  if(VERT.ready)return;
+  initLandMats();
+  // 货运院:每只集装箱贴墙一把梯子(双层堆直接到顶)
+  addLadder(-33.03,28,-1,0,0,5.18);addLadder(-30,32.42,0,1,0,2.59);addLadder(-44,27.22,0,1,0,2.59);
+  addLadder(-48.78,34,1,0,0,2.59);addLadder(-48.78,41,1,0,0,2.59);addLadder(-34,46.78,0,-1,0,2.59);
+  addLadder(-46,50.78,0,-1,0,5.18);addLadder(-46,56.42,0,1,0,2.59);addLadder(-24.78,54,1,0,0,2.59);
+  addLadder(-34.78,36,1,0,0,2.59);addLadder(-52,58.78,0,-1,0,2.59);addLadder(-30,38.78,0,-1,0,2.59);
+  // 货运院另外两只集装箱:统一在这里放置(带碰撞盒,原来能穿过去),各加一把梯子
+  const rnd=mulberry32(4471);
+  for(const [x,z,n] of [[-24.5,44,[0,-1]],[-40,44,[0,1]]]){
+    const mi=(rnd()*6)|0;
+    if(typeof propContainer==='function'&&typeof initPropMats==='function'){
+      const bk=new KB();propContainer(bk,{L:6.06,W:2.44,H:2.59,mat:MX.pod[mi]});
+      kitStatic(bk,x,0,z,0,0,0);
+    }else addBox(M.pods[mi],x-3.03,0,z-1.22,x+3.03,2.59,z+1.22,{ut:2.44,vt:2.59,collide:false});
+    if(typeof occ==='function')occ(x,z,3.2);
+    addCollider(x-3.03,0,z-1.22,x+3.03,2.59,z+1.22);
+    addLadder(x,z+n[1]*1.22,n[0],n[1],0,2.59);
+  }
+  // 楼顶梯子
+  for(const b of BLD)if(b.roof)addLadder(b.lad[0],b.lad[1],b.lad[2],b.lad[3],0,b[4]+0.5,0.30);
+  buildRailStation();
+  for(const b of BLD)if(b.hollow)hollowBuilding(b[0],b[1],b[2],b[3],b[4],b.side,b.name);
+  VERT.ready=true;
+}
+
+// ---------------------------------------------------------------- 每帧:电梯运行 / E 键交互
+function updVert(dt){
+  if(!VERT.ready)return;
+  for(const L of VERT.lifts)liftStep(L,dt);
+}
+function updInteract(){
+  const p=player,e=!!keys.KeyE,edge=e&&!VERT.eHeld;VERT.eHeld=e;
+  let prompt=null,act=null;
+  for(const L of VERT.lifts){
+    const r=L.inside,inCab=p.pos.x>r[0]&&p.pos.x<r[2]&&p.pos.z>r[1]&&p.pos.z<r[3]&&Math.abs(p.pos.y-L.y)<1.2;
+    if(inCab){
+      if(L.state==='moving'){prompt='电梯运行中…';}
+      else if(L.stops.length===2){
+        const j=L.target===0?1:0;
+        prompt='按 <b>E</b> 前往 '+L.labels[j];act=()=>liftGo(L,j);
+      }else{
+        // 多层:看向面板上的楼层按钮
+        camera.getWorldDirection(_vd);const o=camera.position;let bt=2.6;
+        for(const b of L.btns){const t=rayBox(o.x,o.y,o.z,_vd.x,_vd.y,_vd.z,b);if(t>=0&&t<bt){bt=t;prompt='按 <b>E</b> 前往 '+b.label;act=()=>liftGo(L,b.i);}}
+      }
+    }else{
+      for(let i=0;i<L.stops.length;i++){
+        if(Math.abs(p.pos.y-L.stops[i])>1.0)continue;
+        const d=L.doorPts[i],dx=p.pos.x-d[0],dz=p.pos.z-d[1];
+        if(dx*dx+dz*dz<6.8&&!(L.cur===i&&L.open>0.5)){prompt='按 <b>E</b> 呼叫电梯';act=()=>liftGo(L,i);}
+      }
+    }
+    if(prompt)break;
+  }
+  if(prompt){setPrompt(prompt,0);if(edge&&act)act();}
+}
+
+// ===== 29_districts.js : 地图拓宽(大道延伸 + 外环街区 + 外圈封口) =====
+// 拼接顺序在 28_vert.js 之后、22_props.js 之前,所以:
+//   · 新街区里的可进入大楼直接给 BLD 打 hollow / side / name 标记,由 buildVerticals() 统一建造;
+//   · 行道树 / 路灯 / 街道家具放在 dressDistricts() 里,由 scatterProps() 末尾调用 —— 不打乱内圈原有的随机序列。
+// 局部坐标 (u,v):u 沿大道宽度方向,v 为离城市中心的距离。四个街区用同一套布局,只是旋转角 θ 不同:
+//   θ=0 南 / θ=π 北 / θ=-π/2 东 / θ=π/2 西,(u,v) → (u·cosθ − v·sinθ, u·sinθ + v·cosθ)
+//
+//   v=66..78    原来的"门楼"位置,现在是大道穿出去的口子(门架 + 街区名牌)
+//   v=80..93    内排楼(临外环路):u=±10..28 完整立面(北 / 东各一栋可进入),u=±31..64 简化立面
+//   v=93..107   外环路(横向),接四个转角,绕内城一整圈
+//   v=107..120  外排楼(临封口):u=±10..28 完整立面(不挂墙面设备),u=±31..64 简化立面
+//   v=120..132  外圈封口;南北大道尽头是矮车厂(磁浮轨道从上面通过),东西大道尽头是施工路障
+//   四角 [66,120]² 被外环路切成四块,再往外是封口转角塔 [120,132]²
+
+const DIST={ready:false,doors:[]};
+const DIST_DEF=[
+  {id:'s',th:0,          gate:[-16,10],name:'南港仓储区',color:'#ffb020',rail:true},
+  {id:'n',th:Math.PI,    gate:[-12,14],name:'北辰科技园',color:'#19b6d8',rail:true},
+  {id:'e',th:-Math.PI/2, gate:[-18,10],name:'东湖住宅区',color:'#ff5d8f',rail:false},
+  {id:'w',th:Math.PI/2,  gate:[-12,14],name:'西郊工坊',  color:'#3ddc84',rail:false}
+];
+// 四条大道尽头原来的"门楼":改成大道穿出去的口子(buildLevel 会跳过 b.skip)
+for(const b of BLD)for(const g of [[-14,12,-78,-66],[-16,10,66,78],[-78,-66,-12,14],[66,78,-10,18]])
+  if(b[0]===g[0]&&b[1]===g[1]&&b[2]===g[2]&&b[3]===g[3])b.skip=true;
+
+// ---------------------------------------------------------------- 局部 → 世界
+function dPt(d,u,v){const c=Math.cos(d.th),s=Math.sin(d.th);return [Math.round((u*c-v*s)*1e4)/1e4,Math.round((u*s+v*c)*1e4)/1e4];}
+function dRect(d,u0,u1,v0,v1){const a=dPt(d,u0,v0),b=dPt(d,u1,v1);return [Math.min(a[0],b[0]),Math.max(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[1],b[1])];}
+function dDir(d,nu,nv){const c=Math.cos(d.th),s=Math.sin(d.th);return [nu*c-nv*s,nu*s+nv*c];}
+function dSide(d,ls){const n=dDir(d,ls==='w'?-1:ls==='e'?1:0,ls==='n'?-1:ls==='s'?1:0);return n[0]<-0.5?'w':n[0]>0.5?'e':n[1]<-0.5?'n':'s';}
+function dSwap(d){return Math.abs(Math.sin(d.th))>0.5;}          // 局部 u 轴落在世界 z 上(东西两个街区)
+function dBox(d,mat,u0,u1,v0,v1,y0,y1,opt){const r=dRect(d,u0,u1,v0,v1);addBox(mat,r[0],y0,r[2],r[1],y1,r[3],opt);}
+function dDecal(d,mat,u,v,wu,wv){const p=dPt(d,u,v),sw=dSwap(d);decal(mat,p[0],p[1],sw?wv:wu,sw?wu:wv);}
+// 沿大道方向的人行道要接上内圈那一段:UV 偏移对齐,贴图在接缝处连续
+function dUV(d,va,vb){const o=(d.th===0||d.th===-Math.PI/2)?(va-20)/4:(-vb+66)/4;return dSwap(d)?{uo:o}:{vo:o};}
+// 四角:局部 (a,b) = (|x|,|z|),sx / sz 是象限符号
+function cRect(sx,sz,a0,a1,b0,b1){return [Math.min(sx*a0,sx*a1),Math.max(sx*a0,sx*a1),Math.min(sz*b0,sz*b1),Math.max(sz*b0,sz*b1)];}
+function cBox(sx,sz,mat,a0,a1,b0,b1,y0,y1,opt){const r=cRect(sx,sz,a0,a1,b0,b1);addBox(mat,r[0],y0,r[2],r[1],y1,r[3],opt);}
+// 可进入大楼的门洞位置(算法与 28_vert.js 的 hollowBuilding 一致):门口 3.8 m 内不放街道道具
+function doorPts(b){
+  const sn=b.side==='s'||b.side==='n',W=sn?b[1]-b[0]:b[3]-b[2],D=sn?b[3]-b[2]:b[1]-b[0];
+  const nb=Math.max(2,Math.round(W/3.4)),du=(Math.floor(nb/2)+0.5)*W/nb,out=[];
+  for(const dd of [1.0,2.4,3.8]){
+    const v=D+dd;
+    out.push(b.side==='s'?[b[0]+du,b[2]+v,1.6]:b.side==='n'?[b[1]-du,b[3]-v,1.6]:b.side==='e'?[b[0]+v,b[3]-du,1.6]:[b[1]-v,b[2]+du,1.6]);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- 楼体 / 地面 / 路网
+function buildDistricts(){
+  if(DIST.ready)return;
+  DIST.ready=true;
+  // 地面:外圈沥青一直铺到远景脚下(接缝处 UV 对齐,纹理连续)
+  for(const [x0,x1,z0,z1] of [[-700,700,90,700],[-700,700,-700,-90],[-700,-90,-90,90],[90,700,-90,90]])
+    addBox(M.asphalt,x0,-0.6,z0,x1,0,z1,{ut:16,vt:16,uo:(x0+90)/16,vo:(z0+90)/16,collide:false});
+  const todo=[];                                  // 先建完所有楼体(碰撞盒),再统一 decorate:faceOpen 要看到全部碰撞盒
+  const bld=(r,h,style,ring,plain)=>{const b=building(r[0],r[1],r[2],r[3],h,{f:style,ring:!!ring});b.dist=true;if(plain)b.plain=true;todo.push(b);return b;};
+
+  DIST_DEF.forEach((d,k)=>{
+    const neon=d.rail?M.neon.teal:M.neon.orange;
+    // ---- 大道延伸:人行道 / 路缘灯带 / 车道线 / 斑马线(外环路路口处断开)
+    for(const sg of [-1,1])for(const [v0,v1] of [[66,93],[107,120]]){
+      dBox(d,M.sidewalk,sg*7,sg*10,v0,v1,0,0.14,Object.assign({ut:4,vt:4,collide:false},dUV(d,v0,v1)));
+      dBox(d,neon,sg*7-0.06,sg*7+0.06,v0,v1,0.1,0.17,{collide:false});
+    }
+    for(let v=69;v<=117;v+=6){if(v>92&&v<108)continue;dDecal(d,M.paint,0,v,0.22,3);}
+    for(const v of [90.5,109.5])for(let i=-5;i<=5;i++)dDecal(d,M.paint,i*1.1,v,0.6,3.2);
+    // ---- 外环路(横向):人行道 + 中心线
+    for(const [u0,u1] of [[10,64],[-64,-10]])for(const [v0,v1] of [[93,95],[105,107]])dBox(d,M.sidewalk,u0,u1,v0,v1,0,0.14,{ut:4,vt:4,collide:false});
+    for(let u=-60;u<=60;u+=6){if(Math.abs(u)<9)continue;dDecal(d,M.paint,u,100,3,0.22);}
+    // ---- 街区楼体
+    for(const sg of [-1,1]){
+      const uA=sg>0?[10,28]:[-28,-10],uB=sg>0?[31,64]:[-64,-31];
+      const hol=(d.id==='n'&&sg>0)||(d.id==='e'&&sg<0);
+      if(hol){
+        // 可进入大楼:只登记,由 buildVerticals() 建造
+        const r=dRect(d,uA[0],uA[1],80,93),b=[r[0],r[1],r[2],r[3],19,(k+1)%4,0];
+        b.hollow=true;b.side=dSide(d,sg>0?'w':'e');b.name=d.id==='n'?'北辰大厦':'东湖公寓';BLD.push(b);
+        DIST.doors.push(...doorPts(b));                                    // 门口留空
+      }else bld(dRect(d,uA[0],uA[1],80,93),17+((k*3+(sg>0?2:0))%4)*2,(k+(sg>0?1:0))%4,false,false);
+      bld(dRect(d,uB[0],uB[1],80,93),27+((k*2+(sg>0?0:3))%5)*3,(k+2)%4,true,false);
+      bld(dRect(d,uA[0],uA[1],107,120),15+((k*5+(sg>0?2:0))%3)*2,(k+1)%4,false,true);
+      bld(dRect(d,uB[0],uB[1],107,120),30+((k*4+(sg>0?1:2))%5)*3,(k+3)%4,true,false);
+    }
+    // ---- 街区门架(横跨大道,挂街区名牌)。贴着内圈外墙面放,后面 2 m 的后巷留出 1.3 m 通道
+    const GV=78.47;
+    for(const sg of [-1,1]){
+      dBox(d,M.metalDark,sg*10.4-0.25,sg*10.4+0.25,GV-0.25,GV+0.25,0,6.6,{ut:1,vt:1,noNav:true});
+      dBox(d,neon,sg*10.4-0.27,sg*10.4+0.27,GV-0.27,GV+0.27,5.0,5.12,{collide:false});
+      dBox(d,M.metalDark,sg*3-0.04,sg*3+0.04,GV-0.04,GV+0.04,5.9,6.2,{collide:false});
+    }
+    dBox(d,M.metalDark,-10.65,10.65,GV-0.15,GV+0.15,6.2,6.6,{ut:1,vt:1,collide:false});
+    {const a=dPt(d,0,GV-0.16),b=dPt(d,0,GV+0.16),n=dDir(d,0,-1);
+      addSign(d.name,d.color,false,a[0],5.35,a[1],Math.atan2(n[0],n[1]),7.2,1.1,false);
+      addSign(d.name,d.color,false,b[0],5.35,b[1],Math.atan2(-n[0],-n[1]),7.2,1.1,false);}
+    // ---- 外圈封口(v∈[120,132]);南北大道尽头是矮车厂(磁浮轨道从上面通过),东西大道尽头是施工路障
+    [[-120,-84,34],[-84,-48,44],[-48,-14,30],[14,48,38],[48,84,48],[84,120,32]].forEach(([u0,u1,h],j)=>bld(dRect(d,u0,u1,120,132),h+((k*3+j)%4)*3,(k+j)%4,true,false));
+    if(d.rail){
+      bld(dRect(d,-14,14,120,132),9,(k+2)%4,true,false);                  // 矮车厂:磁浮轨道从屋顶上方通过
+      {const a=dPt(d,0,119.70),n=dDir(d,0,-1);addSign('磁浮检修库',d.color,false,a[0],5.6,a[1],Math.atan2(n[0],n[1]),9.0,1.4,false);}
+    }
+    else{
+      dBox(d,M.concrete,-14,14,119.5,119.9,0,0.95,{ut:2,vt:2});
+      dBox(d,M.band[1],-14,14,119.48,119.92,0.60,0.90,{collide:false});
+      for(const u of [-10,-6,-2,2,6,10])dBox(d,M.hot.yellow,u-0.12,u+0.12,119.44,119.5,1.02,1.2,{collide:false});
+      // 工地围挡:路障后面是没修的荒地,用 3.8 m 的围挡 + 警示牌封住视线
+      dBox(d,M.metalDark,-14,14,120.9,121.3,0,3.8,{ut:2,vt:1,noNav:true});
+      dBox(d,M.band[1],-14,14,120.86,120.9,0.30,0.80,{collide:false});
+      dBox(d,neon,-14,14,120.84,120.92,3.8,3.9,{collide:false});
+      for(const u of [-10.5,-3.6,3.6,10.5])dBox(d,M.metal,u-0.13,u+0.13,120.76,120.9,0,4.0,{collide:false});
+      {const a=dPt(d,0,120.84),n=dDir(d,0,-1);addSign('前方施工','#ffb020',false,a[0],2.45,a[1],Math.atan2(n[0],n[1]),6.4,1.4,false);}
+    }
+    // ---- 活动范围 / 出生点 / 补给
+    {const g=d.gate,r=dRect(d,g[0],g[1],65.4,120);PLAY_RECTS.push([r[0],r[2],r[1],r[3]]);}     // 门洞 + 大道
+    {const r=dRect(d,-66,66,78,120);PLAY_RECTS.push([r[0],r[2],r[1],r[3]]);}                    // 街区
+    {const a=dPt(d,38,100),b=dPt(d,-38,100),c=dPt(d,0,113);SPAWN_PTS.push(a,b,c);}
+    {const a=dPt(d,56,100),b=dPt(d,-56,100);PICKUP_DEF.push(['ammo',a[0],a[1]],['health',b[0],b[1]]);}
+  });
+
+  // ---- 四角:被外环路切成四块 + 封口转角塔
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+    const q=sx>0?(sz>0?0:1):(sz>0?2:3);
+    bld(cRect(sx,sz,66,93,66,93),40+q*3,(q+1)%4,true,false);            // 内角(补上原来外环的空角)
+    bld(cRect(sx,sz,107,120,66,93),28+q*2,(q+2)%4,true,false);
+    bld(cRect(sx,sz,66,93,107,120),24+q*2,(q+3)%4,true,false);
+    bld(cRect(sx,sz,107,120,107,120),34+q*3,q%4,true,false);
+    bld(cRect(sx,sz,120,132,120,132),46+q*4,(q+1)%4,true,false);        // 封口转角塔
+    for(const [t0,t1] of [[66,93],[107,120]])for(const [w0,w1] of [[93,95],[105,107]]){
+      cBox(sx,sz,M.sidewalk,t0,t1,w0,w1,0,0.14,{ut:4,vt:4,collide:false});
+      cBox(sx,sz,M.sidewalk,w0,w1,t0,t1,0,0.14,{ut:4,vt:4,collide:false});
+    }
+    for(const t of [72,78,84,90,114]){decal(M.paint,sx*t,sz*100,3,0.22);decal(M.paint,sx*100,sz*t,0.22,3);}
+    {const r=cRect(sx,sz,66,120,66,120);PLAY_RECTS.push([r[0],r[2],r[1],r[3]]);}
+  }
+  for(const b of todo)decorate(b);
+}
+
+// ---------------------------------------------------------------- 道具(由 scatterProps() 末尾调用)
+function dressDistricts(){
+  if(!DIST.ready)return;
+  const kit=typeof kitStatic==='function'&&typeof propBench==='function';        // 22_props.js 在场才有道具库
+  const DOCC=[];
+  const dOcc=(x,z,r)=>DOCC.push([x,z,r]);
+  const dFree=(x,z,r)=>{for(const o of DOCC){const dx=x-o[0],dz=z-o[1],rr=r+o[2];if(dx*dx+dz*dz<rr*rr)return false;}return true;};
+  const inDoor=(x,z,r)=>{for(const o of DIST.doors){const dx=x-o[0],dz=z-o[1],rr=r+o[2];if(dx*dx+dz*dz<rr*rr)return true;}return false;};
+  const TABS=['bin','hydrant','guard','bin','cone','drain','bench','table','bollard','bike','shelter','cone','bin','planter'];
+  const ALIGN={guard:0,shelter:1,bench:1,bike:0};
+  const brk=typeof brkProp==='function';
+  for(const d of DIST_DEF){
+    const k=DIST_DEF.indexOf(d),W=(u,v)=>dPt(d,u,v),sw=dSwap(d);
+    const surf=(u,v)=>{const a=Math.abs(u);if(a>=7&&a<=10&&(v<93||v>107))return 0.14;if(a>=10&&((v>=93&&v<=95)||(v>=105&&v<=107)))return 0.14;return 0;};
+    // ---- 路灯 / 行道树(桥墩 / 门架立柱先占位)
+    for(const sg of [-1,1]){
+      for(const v of [68,80,112]){const p=W(sg*7.6,v),n=dDir(d,-sg,0);lamp(p[0],p[1],n[0],n[1]);dOcc(p[0],p[1],0.9);}
+      for(const v of [72,115]){const p=W(sg*8.8,v);if(inDoor(p[0],p[1],1.0))continue;tree(p[0],p[1],0.95);dOcc(p[0],p[1],1.4);}
+      {const p=W(sg*7.5,96);dOcc(p[0],p[1],1.3);}
+      {const p=W(sg*10.4,78.47);dOcc(p[0],p[1],1.0);}
+    }
+    // ---- 人行道上的街道家具(和内圈同一套)
+    if(kit)for(const sg of [-1,1])for(let t=67.5;t<119;t+=3.5){
+      if(t>91&&t<109)continue;                                              // 外环路路口留空
+      if(t>76.5&&t<81)continue;                                              // 后巷口留空(内圈外墙与街区楼之间的 2 m 通道)
+      const kind=prp(TABS),p=W(sg*prr(7.4,9.4),t);
+      if(!dFree(p[0],p[1],0.6)||inDoor(p[0],p[1],0.6))continue;
+      const ry=ALIGN[kind]!==undefined?ALIGN[kind]*Math.PI/2+(sw?Math.PI/2:0):prr(0,TAU);   // 与内圈同一套朝向约定
+      dOcc(p[0],p[1],kind==='shelter'?1.9:(kind==='guard'?1.4:0.75));
+      if(brk&&(kind==='bin'||kind==='cone'||kind==='table')){brkProp(kind,p[0],0.14,p[1],ry);continue;}
+      const bk=new KB();
+      if(kind==='hydrant')propHydrant(bk);
+      else if(kind==='drain')propDrain(bk);
+      else if(kind==='bench')propBench(bk);
+      else if(kind==='bollard')propBollard(bk);
+      else if(kind==='bike')propBikeRack(bk);
+      else if(kind==='shelter')propBusShelter(bk);
+      else if(kind==='planter')propPlanter(bk,2.6);
+      else propGuardrail(bk,prr(2.2,3.4));
+      kitStatic(bk,p[0],0.14,p[1],0,ry,0);
+      if(kind==='shelter'&&typeof brkShelterGlass==='function')brkShelterGlass(p[0],0.14,p[1],ry);
+    }
+    // ---- 外环路两侧:长椅 / 垃圾桶 / 隔离墩 / 花箱(朝向车道)
+    if(kit)for(let u=-58;u<=58;u+=8){
+      if(Math.abs(u)<12)continue;
+      const v=pr()<0.5?94:106,p=W(u,v),kind=prp(['bench','bin','bollard','bin','planter','bike']);
+      if(!dFree(p[0],p[1],0.7)||inDoor(p[0],p[1],0.7))continue;
+      dOcc(p[0],p[1],0.9);
+      if(brk&&kind==='bin'){brkProp('bin',p[0],0.14,p[1],prr(0,TAU));continue;}
+      const bk=new KB();
+      if(kind==='bench')propBench(bk);else if(kind==='bollard')propBollard(bk);else if(kind==='bike')propBikeRack(bk);else propPlanter(bk,2.2);
+      kitStatic(bk,p[0],0.14,p[1],0,(v<100?0:Math.PI)-d.th,0);
+    }
+    // ---- 巷口的油桶(可打爆):贴 B 楼的外墙放,3 m 的巷子留出 2.2 m 通道
+    if(brk)for(const sg of [-1,1])for(const [u,v] of [[30.55,84],[30.55,112]]){
+      const p=W(sg*u,v);
+      brkProp('drum',p[0],0,p[1],prr(0,TAU));
+      dOcc(p[0],p[1],1.0);
+    }
+    // ---- 悬浮车(可打爆,每街区一辆:南 / 东放在大道上,北 / 西放在外环路上)/ 路障 / 货箱 / 售货机
+    {const av=k%2===0,p=av?W(3.4,112):W(-46,101.6);hoverCar(p[0],p[1],av?Math.PI/2-d.th:-d.th,(av?k:k+1)%4);dOcc(p[0],p[1],2.7);}
+    {const p=W(-2.6,84);barrier(p[0],p[1],sw?1:0);dOcc(p[0],p[1],1.5);}
+    {const p=W(2.6,109);barrier(p[0],p[1],sw?1:0);dOcc(p[0],p[1],1.5);}
+    {const p=W(4.4,117);crate(p[0],p[1],1.2);dOcc(p[0],p[1],1.0);}
+    {const p=W(-4.6,74);crate(p[0],p[1],1.0);dOcc(p[0],p[1],1.0);}
+    {const p=W(8.9,87);if(!inDoor(p[0],p[1],1.3)){vending(p[0],p[1],-Math.PI/2-d.th);dOcc(p[0],p[1],1.3);}}
+    // ---- 路面贴花:裂缝 / 油污 / 积水(只铺在沥青上)
+    const inAnyBld=(x,z)=>{if(typeof inBld==='function'&&inBld(x,z))return true;if(typeof BLDS!=='undefined')for(const b of BLDS)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1)return true;return false;};
+    if(kit&&typeof grungeDecal==='function')for(let i=0;i<70;i++){
+      const u=prr(-64,64),v=prr(66,120),p=W(u,v);
+      if(Math.abs(u)<5.2||surf(u,v)>0.05)continue;
+      if(inAnyBld(p[0],p[1]))continue;
+      grungeDecal(pr()<0.6?MX.crackMat:MX.oilMat,prr(1.6,5.0),prr(1.4,4.2),p[0],0.016+pr()*0.006,p[1],prr(0,TAU));
+    }
+    // ---- 大道上方电缆
+    if(kit)for(const v of [74,88,112]){
+      const bk=new KB(),a=W(-7.4,v),b=W(7.4,v);
+      for(const y of [6.6,7.0])bk.add(K.cable([a[0],y,a[1]],[b[0],y,b[1]],0.9,0.022,5,14),MX.poly);
+      kitStatic(bk,0,0,0);
+    }
+  }
+}
 
 // ===== 25_env.js : 渲染器 / 天空 / 光照 / 后期 / 环境动画 =====
 let PSCALE=600,SKY=null,BEACON_PTS=null,CAR_PTS=null,BLIMP=null,TRAIN=null,ENV=null,trainT=0;
@@ -7140,8 +8266,10 @@ function envUpdate(){
   if(BEACON_PTS)BEACON_PTS.material.uniforms.uTime.value=t;
   if(CAR_PTS)CAR_PTS.material.uniforms.uTime.value=t;
 }
+let shadowTick=1;
 function renderFrame(){
-  renderer.shadowMap.needsUpdate=true;
+  // 阴影贴图隔帧更新:静态场景占绝大多数,动态物体的影子晚一帧(肉眼不可见),渲染负载减四分之一
+  shadowTick=(shadowTick+1)&1;renderer.shadowMap.needsUpdate=shadowTick===0;
   if(!PIPE.ok){renderer.render(scene,camera);return;}
   const r=renderer,P=PIPE,ty=Math.tan(camera.fov*DEG/2);
   P.proj.set(ty*camera.aspect,ty,camera.near,camera.far);P.ssao.u.uProjScale.value=0.5/ty;
@@ -7182,7 +8310,7 @@ function renderFrame(){
 }
 
 // ===== 30_actors.js : 玩家 / 武器 / 特效 / 敌人 =====
-const player={pos:new THREE.Vector3(0,0,58),vel:new THREE.Vector3(),yaw:0,pitch:0,kick:0,h:1.7,onGround:true,hp:100,shield:50,maxHp:100,maxShield:50,lastHurt:99,stepAcc:0,bob:0,bobAmp:0,shake:0,dead:false,speed:0,landDip:0,adsT:0,jumpHeld:false,crouch:false,emp:1,sprint:false,fireHeld:false,dryT:-9};
+const player={pos:new THREE.Vector3(0,0,58),vel:new THREE.Vector3(),yaw:0,pitch:0,kick:0,h:1.7,onGround:true,hp:100,shield:50,maxHp:100,maxShield:50,lastHurt:99,stepAcc:0,bob:0,bobAmp:0,shake:0,dead:false,speed:0,landDip:0,adsT:0,jumpHeld:false,crouch:false,emp:1,sprint:false,fireHeld:false,dryT:-9,ladder:null,mantle:null,ladderCool:0,ladderHold:false,viewOff:0};
 const keys={},mouse={dx:0,dy:0,fire:false,ads:false};
 let pointerLocked=false,lockFailed=false,vmKick=0,curW=0,dmgFlash=0;
 const _fw=new THREE.Vector3(),_rt=new THREE.Vector3(),_up=new THREE.Vector3(),_tmp=new THREE.Vector3(),_tmp2=new THREE.Vector3(),_dir=new THREE.Vector3(),_tmp3=new THREE.Vector3();
@@ -7236,6 +8364,7 @@ function initInput(){
 function resetPlayer(){
   const p=player;p.pos.set(0,0,58);p.vel.set(0,0,0);p.yaw=0;p.pitch=0;p.kick=0;p.h=1.7;p.hp=p.maxHp;p.shield=p.maxShield;
   p.dead=false;p.lastHurt=99;p.emp=1;p.shake=0;p.adsT=0;p.bob=0;p.bobAmp=0;p.onGround=true;p.crouch=false;
+  p.ladder=null;p.mantle=null;p.ladderCool=0;p.viewOff=0;p.ladderHold=false;
   WS[0].mag=WEAPONS[0].mag;WS[0].reserve=WEAPONS[0].reserve;WS[0].reload=0;WS[0].cool=0;WS[0].bloom=0;
   WS[1].mag=WEAPONS[1].mag;WS[1].reload=0;WS[1].cool=0;WS[1].bloom=0;curW=0;
   mouse.fire=false;mouse.ads=false;mouse.dx=mouse.dy=0;dmgFlash=0;gunVis();
@@ -7249,21 +8378,66 @@ function updatePlayer(dt){
   let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
   const l=Math.hypot(f,s);if(l>0){f/=l;s/=l;}
   if(TSTICK.on){f=TSTICK.y;s=TSTICK.x;}
-  p.sprint=!!(keys.ShiftLeft||keys.ShiftRight)&&f>0.5&&!p.crouch&&p.adsT<0.3&&p.onGround;
-  const sp=(p.crouch?2.6:p.sprint?8.2:5.2)*(p.adsT>0.5?0.6:1);
   const sy=Math.sin(p.yaw),cy=Math.cos(p.yaw),wx=-sy*f+cy*s,wz=-cy*f-sy*s;
-  const acc=p.onGround?14:3.5;
-  p.vel.x=lerp(p.vel.x,wx*sp,clamp(acc*dt,0,1));p.vel.z=lerp(p.vel.z,wz*sp,clamp(acc*dt,0,1));
-  if((keys.Space||TBTN.jump)&&p.onGround&&!p.jumpHeld){p.vel.y=7.4;p.onGround=false;AU.step(true);}
-  p.jumpHeld=!!(keys.Space||TBTN.jump);
-  p.vel.y-=21*dt;
-  p.pos.x=clamp(p.pos.x+p.vel.x*dt,-65.4,65.4);p.pos.z=clamp(p.pos.z+p.vel.z*dt,-65.4,65.4);
-  collideXZ(p.pos,0.36,p.h);
-  p.pos.y+=p.vel.y*dt;
-  const g=groundAt(p.pos.x,p.pos.z,0.36,p.pos.y);
-  if(p.pos.y<=g){if(!p.onGround&&p.vel.y<-6){AU.land();p.landDip=Math.min(0.25,-p.vel.y*0.02);}p.pos.y=g;p.vel.y=0;p.onGround=true;}
-  else if(p.onGround&&p.pos.y-g<0.5&&p.vel.y<=0){p.pos.y=g;p.vel.y=0;}
-  else p.onGround=false;
+  const jump=!!(keys.Space||TBTN.jump),jumpEdge=jump&&!p.jumpHeld;p.jumpHeld=jump;
+  if(p.ladderCool>0)p.ladderCool-=dt;
+  p.sprint=!!(keys.ShiftLeft||keys.ShiftRight)&&f>0.5&&!p.crouch&&p.adsT<0.3&&p.onGround&&!p.ladder;
+  const sp=(p.crouch?2.6:p.sprint?8.2:5.2)*(p.adsT>0.5?0.6:1);
+  if(p.mantle){
+    // 翻上平台:从梯子顶端平滑过渡到平台面
+    const m=p.mantle;m.t=Math.min(1,m.t+dt/m.d);const e=m.t*m.t*(3-2*m.t);
+    p.pos.set(lerp(m.x0,m.x1,e),lerp(m.y0,m.y1,e)+Math.sin(m.t*Math.PI)*0.10,lerp(m.z0,m.z1,e));
+    p.vel.set(0,0,0);p.speed=0;p.onGround=false;
+    if(m.t>=1){p.mantle=null;p.onGround=true;}
+  }else if(p.ladder){
+    // 梯子:W 上 / S 下,空格跳离,到顶自动翻上平台
+    const L=p.ladder;
+    let up=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
+    // 从平台边缘抓下来的梯子:要松开 W 再按才会往上爬,否则会原地反复翻上去
+    if(p.ladderHold){if(up>0)up=0;else p.ladderHold=false;}
+    p.pos.x=lerp(p.pos.x,L.x+L.nx*0.40,clamp(18*dt,0,1));p.pos.z=lerp(p.pos.z,L.z+L.nz*0.40,clamp(18*dt,0,1));
+    p.vel.set(0,0,0);p.onGround=false;p.speed=0;
+    if(up>0){
+      const ny=p.pos.y+3.1*dt;p.stepAcc+=3.1*dt;
+      if(p.stepAcc>0.6){p.stepAcc=0;AU.step(false);}
+      if(ny>=L.y1-0.02){p.mantle={t:0,d:0.26,x0:p.pos.x,y0:L.y1-0.02,z0:p.pos.z,x1:L.x-L.nx*0.6,y1:L.y1,z1:L.z-L.nz*0.6};p.ladder=null;p.ladderCool=0.35;}
+      else p.pos.y=ny;
+    }else if(up<0){
+      const ny=p.pos.y-3.8*dt;
+      if(ny<=L.y0){p.pos.y=L.y0;p.ladder=null;p.ladderCool=0.35;p.onGround=true;}
+      else p.pos.y=ny;
+    }
+    if(p.ladder&&jumpEdge){p.ladder=null;p.ladderCool=0.55;p.vel.set(L.nx*3.4,4.4,L.nz*3.4);}
+  }else{
+    // 贴上梯子:朝梯子方向推方向键
+    if(p.ladderCool<=0&&VERT.ready){
+      for(const L of VERT.ladders){
+        const dx=p.pos.x-L.x,dz=p.pos.z-L.z,dn=dx*L.nx+dz*L.nz,ds=Math.abs(dx*L.nz-dz*L.nx);
+        if(ds>0.42)continue;
+        if(f>0.3&&dn>-0.05&&dn<0.9&&p.pos.y>=L.y0-0.2&&p.pos.y<L.y1-0.5&&-(wx*L.nx+wz*L.nz)>0.45){p.ladder=L;p.stepAcc=0;p.vel.set(0,0,0);break;}
+        // 从平台边缘走下去时抓住梯子顶
+        if(dn>-0.75&&dn<0.9&&p.pos.y>=L.y1-0.7&&p.pos.y<=L.y1+0.15&&(wx*L.nx+wz*L.nz)>0.3&&!p.onGround){p.ladder=L;p.ladderHold=true;p.pos.y=Math.min(p.pos.y,L.y1-0.5);p.stepAcc=0;p.vel.set(0,0,0);break;}
+      }
+    }
+    if(!p.ladder){
+      const acc=p.onGround?14:3.5;
+      p.vel.x=lerp(p.vel.x,wx*sp,clamp(acc*dt,0,1));p.vel.z=lerp(p.vel.z,wz*sp,clamp(acc*dt,0,1));
+      if(jumpEdge&&p.onGround){p.vel.y=7.4;p.onGround=false;AU.step(true);}
+      p.vel.y-=21*dt;
+      p.pos.x+=p.vel.x*dt;p.pos.z+=p.vel.z*dt;clampPlay(p.pos);
+      collideXZ(p.pos,0.36,p.h);
+      p.pos.y+=p.vel.y*dt;
+      const c=ceilAt(p.pos.x,p.pos.z,0.36,p.pos.y+0.6);
+      if(p.pos.y+p.h>c){p.pos.y=c-p.h;if(p.vel.y>0)p.vel.y=0;}
+      const g=groundAt(p.pos.x,p.pos.z,0.36,p.pos.y),y0=p.pos.y,was=p.onGround;
+      if(p.pos.y<=g){if(!was&&p.vel.y<-6){AU.land();p.landDip=Math.min(0.25,-p.vel.y*0.02);}p.pos.y=g;p.vel.y=0;p.onGround=true;}
+      else if(was&&p.pos.y-g<0.5&&p.vel.y<=0){p.pos.y=g;p.vel.y=0;}
+      else p.onGround=false;
+      // 上 / 下台阶时让镜头平滑跟进,而不是一格一格地跳
+      if(p.onGround&&was){const d=p.pos.y-y0;if(Math.abs(d)>0.04)p.viewOff=clamp(p.viewOff-d,-0.7,0.7);}
+    }
+  }
+  p.viewOff=lerp(p.viewOff,0,clamp(13*dt,0,1));
   const hs=Math.hypot(p.vel.x,p.vel.z);p.speed=hs;
   if(p.onGround&&hs>0.5){p.stepAcc+=hs*dt;p.bob+=hs*dt*1.9;if(p.stepAcc>(p.sprint?2.9:2.3)){p.stepAcc=0;AU.step(p.sprint);}}
   p.bobAmp=lerp(p.bobAmp,p.onGround?clamp(hs/5,0,1.4):0,clamp(8*dt,0,1));
@@ -7271,7 +8445,7 @@ function updatePlayer(dt){
   p.lastHurt+=dt;
   if(p.lastHurt>4.5&&p.shield<p.maxShield)p.shield=Math.min(p.maxShield,p.shield+22*dt);
   const sh=p.shake;
-  camera.position.set(p.pos.x+(Math.random()-0.5)*sh*0.08,p.pos.y+p.h-0.12+p.landDip+Math.sin(p.bob*2)*0.035*p.bobAmp+(Math.random()-0.5)*sh*0.08,p.pos.z);
+  camera.position.set(p.pos.x+(Math.random()-0.5)*sh*0.08,p.pos.y+p.viewOff+p.h-0.12+p.landDip+Math.sin(p.bob*2)*0.035*p.bobAmp+(Math.random()-0.5)*sh*0.08,p.pos.z);
   camera.rotation.set(p.pitch+p.kick+(Math.random()-0.5)*sh*0.02,p.yaw+(Math.random()-0.5)*sh*0.02,Math.sin(p.bob)*0.006*p.bobAmp);
   camera.updateMatrixWorld(true);
 }
@@ -7305,13 +8479,13 @@ function tryFire(){
   camera.getWorldDirection(_fw);_rt.set(1,0,0).applyQuaternion(camera.quaternion);_up.set(0,1,0).applyQuaternion(camera.quaternion);
   const a=Math.random()*TAU,r=Math.sqrt(Math.random())*spread;
   _dir.copy(_fw).addScaledVector(_rt,Math.cos(a)*r).addScaledVector(_up,Math.sin(a)*r).normalize();
-  const o=camera.position,wh=rayWorld(o,_dir,260);
+  const o=camera.position,wh=rayWorld(o,_dir,260),hb=wh?wh.box:null;
   let best=wh?wh.t:260,target=null,zone=null;
   for(const e of ENEMIES){if(!e.alive)continue;const h=e.hit(e,o,_dir);if(h&&h.t<best){best=h.t;target=e;zone=h.zone;}}
   const end=_tmp.copy(o).addScaledVector(_dir,best);
   G.shots++;
   if(target){G.hits++;const res=target.damage(target,w.dmg,zone,end);hitMarker(res,!target.alive);}
-  else if(wh)impact(end,wh);
+  else if(wh){if(hb&&hb.brk){if(brkHit(hb.brk,w.dmg,end,_dir))hitMarker('hit',false);}else impact(end,wh);}
   tracer(GUNS[curW].muzzle.getWorldPosition(_tmp2),end);
   gunFireFx(curW,_tmp2);
   AU[w.snd]();
@@ -7804,10 +8978,9 @@ function handGeo(kbF,kbP,o){
   // ---- 腕点 / 袖口 ----
   const wrist=palmC.clone().addScaledVector(pu,o.palm.h*0.44).addScaledVector(pn,-palR*0.30);
   const arm=o.arm.clone().normalize();
-  const aq=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),arm);
-  const cuffC=wrist.clone().addScaledVector(arm,0.016);
-  const cg=K.cyl(0.043,0.042,12,0.007,0.036);
-  kbP.addM(cg,GM.fab2,new THREE.Matrix4().compose(cuffC,aq,new THREE.Vector3(1,1,1)));
+  // 腕部用球形关节收口:前臂是按"腕点 → 肩部锚点"摆的,和手背的夹角会随姿势变化,
+  // 球体各向同性,换姿势(换弹 / 冲刺 / 切枪)时手腕处都不会露缝
+  kbF.addM(K.sphere(0.036,12,8),FM,new THREE.Matrix4().makeTranslation(wrist.x,wrist.y,wrist.z));
   return {wrist:wrist,arm:arm};
 }
 
@@ -8006,8 +9179,9 @@ function buildRifleArms(rig){
     rig.hands.L.fore.grp.add(m);
   }
   // 战术终端装在护甲片的深色副板上,朝向相机一侧(原先放在背向相机的一侧,根本看不见)
-  term.position.set(0,0.120,0.067);term.rotation.set(0,0,0);
-  scr.position.set(0,0.120,0.075);scr.rotation.set(0,0,0);
+  const fL=rig.hands.L.fore;
+  term.position.set(0,fL.plateY+0.012,fL.plateR+0.021);term.rotation.set(0,0,0);
+  scr.position.set(0,fL.plateY+0.012,fL.plateR+0.029);scr.rotation.set(0,0,0);
   rig.body.add(rig.hands.L.fore.grp);rig.body.add(rig.hands.R.fore.grp);
   foreUpdate(rig);
 }
@@ -8144,54 +9318,68 @@ function buildPistolArms(rig){
 }
 
 // ===================================================================
-// 前臂 / 袖口(按腕点与方向摆放)
+// 手臂:前臂 + 肘部护具 + 上臂
+// 根部放在腕点,朝"肩部锚点"(相机空间里的固定点)延伸 → 末端永远在画面外,
+// 不会出现"手臂在半空中断掉 / 手凭空出现"的情况;换弹、冲刺、切枪时整条手臂跟着肩部走。
 // ===================================================================
+const ARM_SH={L:new THREE.Vector3(-0.30,-0.24,0.02),R:new THREE.Vector3(0.26,-0.26,0.04)};   // 左右肩(相机空间)
+const ARM_EL=0.30;                                                                           // 肘部离腕点的距离
 function mkForearm(w,d,len){
   const grp=new THREE.Group();
   const kb=new KB();
-  const r0=w*0.74,r1=w,rAt=y=>r0+(r1-r0)*(y/len);
-  // 袖管:按真实长度建模(UV 以米为单位,织纹不被拉伸)
-  kb.add(K.cyl(r0,len,16,0.02,r1),GM.sleeve,0,len*0.5,0);
+  const rW=w*0.74,rE=w*0.92,rS=w*1.02,rU=w*1.22;        // 腕 / 肘 / 上臂近端 / 上臂远端
+  const EL=ARM_EL,UP=Math.max(len,0.62);
+  const rAt=y=>y<EL?rW+(rE-rW)*(y/EL):rS+(rU-rS)*((y-EL)/UP);
+  // 袖管:前臂段 + 上臂段(UV 以米为单位,织纹不被拉伸)
+  kb.add(K.cyl(rW,EL,16,0.02,rE),GM.sleeve,0,EL*0.5,0);
+  kb.add(K.cyl(rS,UP,16,0.02,rU),GM.sleeve,0,EL+UP*0.5,0);
+  // 肘部护具(盖住两段袖管的接缝)
+  kb.add(K.cyl(rE+0.007,0.075,16,0.012,rS+0.004),GM.poly2,0,EL+0.004,0);
+  kb.add(K.box(w*0.74,0.060,0.014,0.005),GM.poly,0,EL+0.004,rE+0.008);
+  // 袖口环
+  kb.add(K.cyl(w*0.96,0.026,16,0.006,w*0.92),GM.poly2,0,0.030,0);
   // 两道束带环 + 金属卡扣
-  for(const f of [0.20,0.76]){
-    const y=len*f,r=rAt(y)+0.0035;
+  for(const y of [0.078,0.212]){
+    const r=rAt(y)+0.0035;
     kb.add(K.cyl(r,0.013,16,0.003),GM.grip,0,y,0);
     kb.add(K.box(0.016,0.017,0.007,0.002),GM.steel,0,y,r+0.002);
   }
   // 纵向缝线棱(两侧各两段,跟随锥度)
-  for(const s of [-1,1])for(const f of [0.27,0.74]){
-    const y=len*f,r=rAt(y)+0.0005;
-    kb.add(K.box(0.0035,len*0.46,0.0035,0.001),GM.sleeve,s*r*0.72,y,r*0.69);
+  for(const s of [-1,1])for(const [y0,y1] of [[0.086,0.204],[0.222,0.292]]){
+    const ym=(y0+y1)/2,r=rAt(ym)+0.0005;
+    kb.add(K.box(0.0035,y1-y0,0.0035,0.001),GM.sleeve,s*r*0.72,ym,r*0.69);
   }
   // 护甲片贴在袖管外表面 + 深色副板 + 橙色识别线 + 四角螺栓
-  const py=len*0.50,pr=rAt(py);
-  kb.add(K.box(w*0.62,0.13,0.012,0.005),GM.poly2,0,py,pr+0.003);
+  const py=0.145,pr=rAt(py);
+  kb.add(K.box(w*0.62,0.125,0.012,0.005),GM.poly2,0,py,pr+0.003);
   kb.add(K.box(w*0.40,0.062,0.006,0.002),GM.poly,0,py+0.020,pr+0.010);
   kb.add(K.box(w*0.62,0.012,0.004,0.0015),GM.accent,0,py-0.046,pr+0.010);
   for(const sx of [-1,1])for(const sy of [-1,1])
-    kb.add(K.cyl(0.0034,0.003,6,0.0008),GM.steel,sx*w*0.25,py+sy*0.052,pr+0.0105,Math.PI/2,0,0);
-  // 袖口环
-  kb.add(K.cyl(w*0.96,0.026,16,0.006,w*0.92),GM.poly2,0,0.050,0);
+    kb.add(K.cyl(0.0034,0.003,6,0.0008),GM.steel,sx*w*0.25,py+sy*0.050,pr+0.0105,Math.PI/2,0,0);
   bake(grp,kb,'hand');
-  return {grp,r:r0,len:len};
+  return {grp,r:rW,len:EL+UP,plateY:py,plateR:pr};
 }
+const _am=new THREE.Matrix4(),_av1=new THREE.Vector3(),_av2=new THREE.Vector3(),_av3=new THREE.Vector3(),_av4=new THREE.Vector3();
 function foreUpdate(rig){
-  const set=(hand)=>{
+  // 相机(原点)与肩部锚点换到 body 局部
+  rig.group.updateMatrix();rig.body.updateMatrix();
+  _am.copy(rig.group.matrix).multiply(rig.body.matrix).invert();
+  const camL=_av4.set(0,0,0).applyMatrix4(_am);
+  const set=(hand,side)=>{
     const f=hand.fore;
     if(!f)return;
     const q=hand.grp.quaternion,off=hand.grp.position;
-    const w=hand.wrist.clone().applyQuaternion(q).add(off);
-    const d=hand.dir.clone().applyQuaternion(q);
+    const w=_av1.copy(hand.wrist).applyQuaternion(q).add(off);
+    const d=_av3.subVectors(_av2.copy(ARM_SH[side]).applyMatrix4(_am),w).normalize();
     f.grp.position.copy(w);
-    _hv.copy(d).normalize();
-    // 绕轴滚转固定:护甲片朝向相机一侧(+Z),不随 setFromUnitVectors 的任意滚转乱转
-    _hv2.set(0,0,1).addScaledVector(_hv,-_hv.z);
-    if(_hv2.lengthSq()<1e-6)_hv2.set(1,0,0);
+    // 护甲片朝向相机一侧:把"指向相机"的方向投到垂直于手臂轴的平面上
+    _hv2.copy(camL).sub(w);_hv2.addScaledVector(d,-_hv2.dot(d));
+    if(_hv2.lengthSq()<1e-6){_hv2.set(0,0,1).addScaledVector(d,-d.z);if(_hv2.lengthSq()<1e-6)_hv2.set(1,0,0);}
     _hv2.normalize();
-    const X=new THREE.Vector3().crossVectors(_hv,_hv2).normalize();
-    f.grp.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,_hv,_hv2));
+    const X=new THREE.Vector3().crossVectors(d,_hv2).normalize();
+    f.grp.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,d,_hv2));
   };
-  set(rig.hands.R);set(rig.hands.L);
+  set(rig.hands.R,'R');set(rig.hands.L,'L');
 }
 
 // ===================================================================
@@ -9042,6 +10230,9 @@ function buildStrider(){
     animateStrider({parts:parts,eyeMat:eyeMat,pos:new THREE.Vector3(),vel:new THREE.Vector3(),
       yaw:0,hp:150,stun:0,lunge:0,tele:0,burst:0},0.016,new THREE.Vector3(0,1.5,5),1.5);
   }catch(err){}
+  // 上面那次静止姿势是在原点摆的:它只负责让"AI 冻结 / 陈列室"时模型不缺腿。
+  // 必须把 init 清掉,否则出生到真实位置后四只脚的世界目标还留在原点 → 站着不动时腿被拉向原点、看起来没连上。
+  parts.vis.init=false;parts.vis.legs.length=0;
   // 30_actors.js 里 e.parts = buildStrider() 的返回值,因此 plates / core / onArmorBreak
   // 同时暴露在顶层和 parts 下,两种写法都能工作。
   return {g,eyeMat,bar:bar.bar,fg:bar.fg,parts,
@@ -9094,6 +10285,8 @@ function animateStrider(e,dt,pp,eyeY){
   V.phase=(V.phase+speed*dt/stride)%1;
 
   // ---------- 初始化落脚点 ----------
+  // 出生 / 被瞬移到别处时,旧的落脚点会留在原地(脚被拉过去)→ 离身体太远就重新落一次脚
+  if(V.init&&Math.hypot(V.legs[0].x-e.pos.x,V.legs[0].z-e.pos.z)>2.2){V.init=false;V.legs.length=0;}
   if(!V.init){
     V.init=true;
     for(let i=0;i<4;i++)V.legs.push({x:0,z:0,sx:0,sz:0,tx:0,tz:0,sw:false,lift:0,tilt:0,a:0,b:0,gy:0});
@@ -9109,6 +10302,14 @@ function animateStrider(e,dt,pp,eyeY){
   for(let i=0;i<4;i++){
     const L=legs[i],h=ST.HIP[i];
     const p=(V.phase+ST.OFF[i])%1;
+    if(speed<0.08){
+      // 站定:四只脚都收回到髋部正下方的中立位(不抬脚、不前探),否则会定在摆动相的半空
+      const nlx=h[0]*1.05,nlz=h[2],nwx=e.pos.x+nlx*cy+nlz*sy,nwz=e.pos.z-nlx*sy+nlz*cy,k=clamp(7*dt,0,1);
+      L.x=lerp(L.x,nwx,k);L.z=lerp(L.z,nwz,k);L.tx=L.x;L.tz=L.z;
+      if(L.sw){L.sw=false;sFootfall(V);}
+      L.lift=lerp(L.lift,0,clamp(12*dt,0,1));L.tilt=lerp(L.tilt,0,clamp(12*dt,0,1));
+      continue;
+    }
     if(p<ST.DUTY){
       if(L.sw){L.sw=false;L.x=L.tx;L.z=L.tz;L.lift=0;L.tilt=0;sFootfall(V);}
     }else{
@@ -9233,9 +10434,10 @@ function animateStrider(e,dt,pp,eyeY){
     _smE.premultiply(mb);
     sSetMat(P.imShin,i,_smE);
     sSetMat(P.imShinA,i,_smE);
-    // 脚掌:始终水平贴地(只跟根节点的偏航,不吃身体的俯仰/侧倾)
-    _smE.makeTranslation(lx,gy+L.lift,lz);
-    _smE.multiply(_smA.makeTranslation(0,AH,0));
+    // 脚掌:挂在小腿末端的踝关节上(而不是原始目标点)——目标够不着时脚和小腿之间不会再出现缝;
+    // 姿态仍保持水平(只跟根节点偏航),绕踝关节做落地翻转
+    _sv2.set(h[0],h[1]-L2*cab,h[2]+L2*sab).applyMatrix4(mb);     // 踝关节(体坐标 → 根局部)
+    _smE.makeTranslation(_sv2.x,_sv2.y,_sv2.z);
     _smE.multiply(_smB.makeRotationX(L.tilt));
     _smE.multiply(_smC.makeTranslation(0,-AH,0));
     sSetMat(P.imFoot,i,_smE);
@@ -10269,7 +11471,7 @@ function updBolts(dt){
     const t=clamp(px*_dir.x+py*_dir.y+pz*_dir.z,0,step),dx=px-_dir.x*t,dy=py-_dir.y*t,dz=pz-_dir.z*t;
     if(!player.dead&&dx*dx+dz*dz<0.2&&Math.abs(dy)<player.h*0.62){hurtPlayer(b.dmg,b.pos);_fxhit.nx=-_dir.x;_fxhit.ny=-_dir.y;_fxhit.nz=-_dir.z;boltHit(b.pos,_fxhit,true);b.on=false;b.m.visible=false;continue;}
     const h=rayWorld(b.pos,_dir,step);
-    if(h||b.life<=0){if(h){_tmp3.copy(b.pos).addScaledVector(_dir,h.t);boltHit(_tmp3,h,false);}b.on=false;b.m.visible=false;continue;}
+    if(h||b.life<=0){if(h){_tmp3.copy(b.pos).addScaledVector(_dir,h.t);const hb=h.box;if(!(hb&&hb.brk&&brkHit(hb.brk,b.dmg,_tmp3,_dir)))boltHit(_tmp3,h,false);}b.on=false;b.m.visible=false;continue;}
     b.pos.addScaledVector(b.vel,dt);b.m.position.copy(b.pos);
   }
 }
@@ -10359,6 +11561,8 @@ studioReg('kitdemo',function(){
 const TSTICK={on:false,x:0,y:0},TBTN={jump:false,ads:false};
 const DMG_DIR=[],MARK_EL=[],radioQ=[],XH={};
 let hitT=0,radioT=0,hintT=0,bannerT=0,radarT=0,objT=0,MAPIMG=null;
+// 雷达底图:覆盖 ±150 m(可活动范围到 ±120,雷达半径约 28 m),每米 4 像素
+const MAPH=150,MAPN=1200,MAPK=MAPN/(2*MAPH);
 const _mk=new THREE.Vector3(),_mk2=new THREE.Vector3();
 
 function fmtTime(t){const m=Math.floor(t/60),s=t-m*60;return (m<10?'0':'')+m+':'+(s<10?'0':'')+s.toFixed(1);}
@@ -10390,13 +11594,16 @@ function initHUD(){
   buildMapImage();
 }
 function buildMapImage(){
-  const N=560,k=N/140,c=cvs(N,N),x=c.getContext('2d');
+  const N=MAPN,H=MAPH,k=MAPK,c=cvs(N,N),x=c.getContext('2d');
+  const BOX=(x0,x1,z0,z1)=>x.fillRect((x0+H)*k,(z0+H)*k,(x1-x0)*k,(z1-z0)*k);
   x.fillStyle='rgba(46,62,80,0.95)';x.fillRect(0,0,N,N);
-  x.fillStyle='rgba(84,104,126,0.95)';x.fillRect((70-7)*k,0,14*k,N);x.fillRect(0,(70-7)*k,N,14*k);x.fillRect((70-20)*k,(70-20)*k,40*k,40*k);
+  x.fillStyle='rgba(84,104,126,0.95)';
+  BOX(-7,7,-H,H);BOX(-H,H,-7,7);BOX(-20,20,-20,20);                    // 四条大道 + 中心广场
+  BOX(-107,107,-107,-93);BOX(-107,107,93,107);BOX(-107,-93,-93,93);BOX(93,107,-93,93);   // 外环路(29_districts.js)
   for(const r of MAPRECT){
     const h=r[4];x.fillStyle=h>=20?'rgba(214,226,238,0.97)':h>=2?'rgba(160,180,200,0.97)':'rgba(128,148,168,0.97)';
-    const X=(r[0]+70)*k,Y=(r[1]+70)*k,W=(r[2]-r[0])*k,H=(r[3]-r[1])*k;
-    x.fillRect(X,Y,W,H);x.strokeStyle='rgba(24,36,50,0.9)';x.lineWidth=1.5;x.strokeRect(X,Y,W,H);
+    const X=(r[0]+H)*k,Y=(r[1]+H)*k,W=(r[2]-r[0])*k,Hh=(r[3]-r[1])*k;
+    x.fillRect(X,Y,W,Hh);x.strokeStyle='rgba(24,36,50,0.9)';x.lineWidth=1.5;x.strokeRect(X,Y,W,Hh);
   }
   MAPIMG=c;
 }
@@ -10404,9 +11611,9 @@ function drawRadar(){
   const c=$('radar'),x=c.getContext('2d'),W=c.width,R=W/2,sc=3.6,px=player.pos.x,pz=player.pos.z;
   x.clearRect(0,0,W,W);x.save();x.beginPath();x.arc(R,R,R-3,0,TAU);x.clip();
   x.fillStyle='rgba(8,20,34,0.8)';x.fillRect(0,0,W,W);
-  x.translate(R,R);x.rotate(player.yaw);x.scale(sc/4,sc/4);
-  x.globalAlpha=0.92;x.drawImage(MAPIMG,-(px+70)*4,-(pz+70)*4);x.globalAlpha=1;
-  x.scale(4/sc,4/sc);
+  x.translate(R,R);x.rotate(player.yaw);x.scale(sc/MAPK,sc/MAPK);
+  x.globalAlpha=0.92;x.drawImage(MAPIMG,-(px+MAPH)*MAPK,-(pz+MAPH)*MAPK);x.globalAlpha=1;
+  x.scale(MAPK/sc,MAPK/sc);
   const dot=(wx,wz,col,r)=>{x.fillStyle=col;x.beginPath();x.arc((wx-px)*sc,(wz-pz)*sc,r,0,TAU);x.fill();};
   for(const p of pickups)if(p.active)dot(p.pos.x,p.pos.z,p.type==='ammo'?'#ffc93d':'#3dffa0',6);
   for(const e of ENEMIES)if(e.alive){dot(e.pos.x,e.pos.z,'rgba(10,16,24,0.9)',11);dot(e.pos.x,e.pos.z,e.alerted?'#ff3b3b':'#ff9c9c',e.kind==='drone'?7:9);}
@@ -10565,6 +11772,8 @@ function resetMission(){
   for(const t of TRACERS){t.life=0;t.m.visible=false;}
   if(PS.spark)PS.spark.n=0;if(PS.smoke)PS.smoke.n=0;
   if(typeof resetFx==='function')resetFx();
+  resetBreak();
+  if(typeof resetVert==='function')resetVert();
   spawnInitial();setPrompt(null);refreshObj();
 }
 function spawnReinforce(){
@@ -10684,8 +11893,8 @@ function tick(dt,noRender){
   G.dt=dt;
   if(G.state!=='paused'){G.time+=dt;G.frame++;}
   if(G.state==='playing'){
-    updatePlayer(dt);updateWeapons(dt);updateViewModel(dt);
-    updEnemies(dt);updBolts(dt);updPickups(dt);updateMission(dt);updFx(dt);
+    updVert(dt);updatePlayer(dt);updateWeapons(dt);updateViewModel(dt);
+    updEnemies(dt);updBolts(dt);updBreak(dt);updPickups(dt);updateMission(dt);updInteract(dt);updFx(dt);
     if(G.state==='playing')updHUD(dt);
   }else if(G.state==='title')attract(dt);
   if(G.state!=='paused')envUpdate();
@@ -10743,12 +11952,18 @@ window.NB={G,player,ENEMIES,relays,keys,mouse,S,AU,NAV,WEAPONS,WS,
   debugView:(n)=>{PIPE.debug=n||0;},pipe:PIPE,get renderer(){return renderer;},get M(){return M;},get SUN(){return SUN;},
   // 调试:特效触发
   fx:FX,explode:(x,y,z,s)=>explode(new THREE.Vector3(x,y,z),s||1),emp:()=>emp(),sparks:(x,y,z,n)=>sparks(x,y,z,0,1,0,n||12,5,0xffe2b0),
-  tp(x,y,z,yaw,pitch){player.pos.set(x,y,z);player.vel.set(0,0,0);if(yaw!==undefined)player.yaw=yaw;if(pitch!==undefined)player.pitch=pitch;},
+  // 调试:可破坏物 / 物理
+  brk:{BRK,GLASS,blast,brkHit,brkDestroy,brkAdd,brkGlass,resetBreak,los,groundAt,colliders},
+  // 调试:垂直通行(梯子 / 电梯)
+  vert:VERT,updVert,updInteract,
+  // 调试:引爆炸药(伤害半径内的一切),返回受影响的可破坏物数量
+  blastAt(x,y,z,R,dmg){blast(x,y,z,R||6.5,dmg===undefined?95:dmg,null);return BRK.items.filter(it=>!it.alive).length;},
+  tp(x,y,z,yaw,pitch){player.pos.set(x,y,z);player.vel.set(0,0,0);player.ladder=null;player.mantle=null;player.ladderHold=false;player.ladderCool=0;player.viewOff=0;if(yaw!==undefined)player.yaw=yaw;if(pitch!==undefined)player.pitch=pitch;},
   // 调试:把磁浮列车停在指定 z(截图用)
   setTrain(z){trainT=72*Math.floor(trainT/72)+7.5+z/24;updTrain();},
   stats(){return {state:G.state,cut:G.cut,alarm:G.alarm,open:G.open,elapsed:+G.elapsed.toFixed(1),kills:G.kills,alive:ENEMIES.filter(e=>e.alive).length,hp:Math.round(player.hp),shield:Math.round(player.shield),shots:G.shots,hits:G.hits,pos:[+player.pos.x.toFixed(1),+player.pos.y.toFixed(1),+player.pos.z.toFixed(1)]};},
-  // 调试:渲染负载(三角面 / draw call / 几何体 / 贴图 / 着色器程序)。先渲染一帧再读数(info 默认每次 render 自动清零)
-  perf(){const i=renderer.info;i.autoReset=false;i.reset();tick(1e-6);const r={tris:i.render.triangles,calls:i.render.calls,geos:i.memory.geometries,tex:i.memory.textures,programs:i.programs?i.programs.length:0};i.autoReset=true;return r;}
+  // 调试:渲染负载(三角面 / draw call / 几何体 / 贴图 / 着色器程序)。渲染两帧取平均(阴影贴图隔帧更新)
+  perf(){const i=renderer.info;i.autoReset=false;i.reset();tick(1e-6);tick(1e-6);const r={tris:Math.round(i.render.triangles/2),calls:Math.round(i.render.calls/2),geos:i.memory.geometries,tex:i.memory.textures,programs:i.programs?i.programs.length:0};i.autoReset=true;return r;}
 };
 boot();
 
