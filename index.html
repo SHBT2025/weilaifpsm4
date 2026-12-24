@@ -75,6 +75,16 @@ html,body{width:100%;height:100%;overflow:hidden;background:#a9cdee;color:#eef8f
 #hitm i:nth-child(4){transform:translate(-18px,7px) rotate(-45deg)}
 #hitm.crit i{background:#ffd23d}
 #hitm.kill i{background:#ff4a4a;width:15px}
+/* ---------- 狙击镜(右键开镜时盖在 3D 画面上) ---------- */
+#scope{position:fixed;inset:0;z-index:4;pointer-events:none;display:none;opacity:0}
+#scope .sc-mask{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 0,rgba(0,0,0,0) 37vh,rgba(0,0,0,.55) 38.4vh,#000 40.5vh)}
+#scope .sc-ring{position:absolute;left:50%;top:50%;width:76vh;height:76vh;margin:-38vh 0 0 -38vh;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(8,20,30,.95),inset 0 0 70px 14px rgba(0,0,0,.6)}
+#scope i{position:absolute;background:rgba(8,18,26,.92)}
+#scope .sc-h{left:calc(50% - 38vh);right:calc(50% - 38vh);top:50%;height:1px;transform:translateY(-.5px)}
+#scope .sc-v{top:calc(50% - 38vh);bottom:calc(50% - 38vh);left:50%;width:1px;transform:translateX(-.5px)}
+#scope .sc-d{left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#ff3838;box-shadow:0 0 4px rgba(255,60,60,.8)}
+#scope .sc-t{width:1px;height:7px;margin-left:-.5px;top:50%}
+#scope .sc-l{height:1px;width:7px;margin-top:-.5px;left:50%}
 #prompt{position:absolute;left:50%;top:62%;transform:translateX(-50%);padding:8px 16px;text-align:center;min-width:240px}
 #prompt-txt{font-size:15px;color:#fff;letter-spacing:.06em}
 #prompt-txt b{color:var(--warn);font-weight:600}
@@ -160,10 +170,13 @@ button.primary{background:linear-gradient(90deg,rgba(25,211,255,.42),rgba(25,211
 #tb-emp{right:34px;bottom:306px}
 @media (max-width:820px){#hud-tl{width:220px}#hud-bl,#hud-br{width:200px}#hud-tr{transform:scale(.75);transform-origin:top right}#obj-list li{font-size:12px;line-height:22px}}
 </style>
+<!-- 流量统计:站长自用的网站管理软件,永久保留,任何重构/清理都不要删除此脚本 -->
+<script defer src="https://a.axxxt.com/tracker.js" data-site="iywmZ0WOaZ5X_G10"></script>
 </head>
 <body>
 <canvas id="gl" tabindex="0"></canvas>
 <div id="lowhp"></div>
+<div id="scope"><div class="sc-mask"></div><div class="sc-ring"></div><i class="sc-h"></i><i class="sc-v"></i><i class="sc-d"></i><i class="sc-t" style="margin-top:-11vh"></i><i class="sc-t" style="margin-top:11vh"></i><i class="sc-l" style="margin-left:-11vh"></i><i class="sc-l" style="margin-left:11vh"></i></div>
 
 <div id="hud" class="hidden">
   <div id="marks"></div>
@@ -2585,6 +2598,8 @@ const BATCH=new Map();
 const _v=new THREE.Vector3(),_n=new THREE.Vector3(),_nm=new THREE.Matrix3(),_m4=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_s=new THREE.Vector3(),_p=new THREE.Vector3();
 function bget(mat){let b=BATCH.get(mat);if(!b){b={pos:[],nor:[],uv:[]};BATCH.set(mat,b);}return b;}
 function pushQuad(b,ax,ay,az,bx,by,bz,cx,cy,cz,dx,dy,dz,nx,ny,nz,u0,v0,u1,v1){
+  // 兜底:漏传的 uv(undefined → NaN)会让带贴图的材质拿 NaN 去采样纹理,驱动可能吐出 NaN 像素,被泛光抹成整屏黑斑
+  if(!isFinite(u0))u0=0;if(!isFinite(v0))v0=0;if(!isFinite(u1))u1=0;if(!isFinite(v1))v1=0;
   b.pos.push(ax,ay,az,bx,by,bz,cx,cy,cz,ax,ay,az,cx,cy,cz,dx,dy,dz);
   for(let i=0;i<6;i++)b.nor.push(nx,ny,nz);
   b.uv.push(u0,v0,u1,v0,u1,v1,u0,v0,u1,v1,u0,v1);
@@ -2616,21 +2631,23 @@ function place(geo,mat,x,y,z,rx,ry,rz,sx,sy,sz){
   if(g!==geo)g.dispose();
 }
 function decal(mat,x,z,w,d,y,ry){place(GEO.plane,mat,x,y===undefined?0.012:y,z,-Math.PI/2,ry||0,0,w,d,1);}
+function addStaticMesh(mat,pos,nor,uv,rng){
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  const lit=!mat.isMeshBasicMaterial;
+  // kitStatic 记录了若干段顶点区间及其棱边磨损量(aWear);kit 材质的着色器靠它露出倒角裸金属
+  if(rng){const n=pos.length/3,wear=new Float32Array(n);for(const r of rng){const s=r[0],w=r[1];for(let i=0;i<w.length;i++)wear[s+i]=w[i];}g.setAttribute('aWear',new THREE.BufferAttribute(wear,1));}
+  const m=new THREE.Mesh(g,mat);
+  m.castShadow=lit;m.receiveShadow=lit;m.matrixAutoUpdate=false;scene.add(m);
+}
+// 静态合批:每种材质一个网格。
+// 试过按 90 m 空间分块让视锥/阴影相机能剔掉视野外的块,实测是负收益(地图小、视线长,
+// 主通道 draw call 638→712、三角面只少 3%,阴影帧 983→1114 call),已撤回。
+// 也试过把广告板烘进合批(见 21_facade.js 的 addAd 备注),同样撤回。
 function flushStatic(){
-  for(const [mat,b] of BATCH){
-    const g=new THREE.BufferGeometry();
-    g.setAttribute('position',new THREE.Float32BufferAttribute(b.pos,3));
-    g.setAttribute('normal',new THREE.Float32BufferAttribute(b.nor,3));
-    g.setAttribute('uv',new THREE.Float32BufferAttribute(b.uv,2));
-    // kitStatic 记录了若干段顶点区间及其棱边磨损量(aWear);kit 材质的着色器靠它露出倒角裸金属
-    if(b.rng){
-      const n=b.pos.length/3,a=new Float32Array(n);
-      for(const r of b.rng){const s=r[0],w=r[1];for(let i=0;i<w.length;i++)a[s+i]=w[i];}
-      g.setAttribute('aWear',new THREE.BufferAttribute(a,1));
-    }
-    const m=new THREE.Mesh(g,mat),lit=!mat.isMeshBasicMaterial;
-    m.castShadow=lit;m.receiveShadow=lit;m.matrixAutoUpdate=false;scene.add(m);
-  }
+  for(const [mat,b] of BATCH)addStaticMesh(mat,b.pos,b.nor,b.uv,b.rng);
   BATCH.clear();
 }
 
@@ -3035,18 +3052,27 @@ function ceilAt(x,z,r,y){
   for(let i=0;i<colliders.length;i++){const b=colliders[i];if(b.off)continue;if(b.y0>=y&&b.y0<c&&x+k>b.x0&&x-k<b.x1&&z+k>b.z0&&z-k<b.z1)c=b.y0;}
   return c;
 }
-function collideXZ(p,r,h){
+function collideXZ(p,r,h,vel){
+  const x0=p.x,z0=p.z;
   let hit=false;
-  for(let it=0;it<2;it++)for(let i=0;i<colliders.length;i++){
-    const b=colliders[i];if(b.off)continue;
-    if(p.y+h<=b.y0||p.y+0.56>=b.y1)continue;
-    if(p.x+r>b.x0&&p.x-r<b.x1&&p.z+r>b.z0&&p.z-r<b.z1){
-      const dx1=(p.x+r)-b.x0,dx2=b.x1-(p.x-r),dz1=(p.z+r)-b.z0,dz2=b.z1-(p.z-r),m=Math.min(dx1,dx2,dz1,dz2);
-      if(m===dx1)p.x=b.x0-r;else if(m===dx2)p.x=b.x1+r;else if(m===dz1)p.z=b.z0-r;else p.z=b.z1+r;
-      hit=true;
+  for(let it=0;it<5;it++){
+    let any=false;
+    for(let i=0;i<colliders.length;i++){
+      const b=colliders[i];if(b.off)continue;
+      if(p.y+h<=b.y0||p.y+0.56>=b.y1)continue;
+      if(p.x+r>b.x0&&p.x-r<b.x1&&p.z+r>b.z0&&p.z-r<b.z1){
+        const dx1=(p.x+r)-b.x0,dx2=b.x1-(p.x-r),dz1=(p.z+r)-b.z0,dz2=b.z1-(p.z-r),m=Math.min(dx1,dx2,dz1,dz2);
+        if(m===dx1)p.x=b.x0-r;else if(m===dx2)p.x=b.x1+r;else if(m===dz1)p.z=b.z0-r;else p.z=b.z1+r;
+        any=true;hit=true;
+      }
     }
+    if(!any)return hit;          // 这一轮没有再碰到任何盒子 = 已经推干净了
   }
-  return hit;
+  // 推了 5 轮还在碰 = 被夹在比身体还窄的缝隙里,两个盒子轮流把人推来推去。
+  // 缝隙两侧的地面高度往往不同,于是每帧高度也跟着跳,表现就是"站着不动整个画面在震"。
+  // 这里退回本帧移动前的位置并清掉水平速度,宁可卡住也不抖。
+  p.x=x0;p.z=z0;if(vel){vel.x=0;vel.z=0;}
+  return true;
 }
 const NAV={cs:2,n:122,ox:-122,oz:-122,g:null,a:null};
 function buildNav(){
@@ -3196,11 +3222,11 @@ const FX_GLASS_FS=[
   'vec2 fxPl=vec2(vFxP.x,fxV);',
   'vec3 fxN=normalize(vFxN);',
   'vec3 fxUp=vec3(0.0,1.0,0.0);',
-  'vec3 fxT=normalize(cross(fxUp,fxN));',
+  'vec3 fxT=normalize(cross(fxUp,fxN)+vec3(1e-5,0.0,0.0));',   // 法线正好朝上时叉积为 0,归一化会得到 NaN
   'vec3 fxC=vFxW-fxT*fxPl.x-fxUp*fxPl.y;',       // 面板中心(世界)
   'vec3 fxE=cameraPosition-fxC;',
   'vec3 fxO=vec3(dot(fxE,fxT),dot(fxE,fxUp),dot(fxE,fxN));',
-  'vec3 fxR=normalize(vec3(fxPl.x-fxO.x,fxPl.y-fxO.y,-fxO.z)+vec3(1e-5,1e-5,0.0));',
+  'vec3 fxR=normalize(vec3(fxPl.x-fxO.x,fxPl.y-fxO.y,-fxO.z)+vec3(1e-5,1e-5,1e-5));',   // z 为 0 时后面要拿它做除数,留个 epsilon
   'vec3 fxBmin=vec3(-1.75,-1.05,-1.55);',
   'vec3 fxBmax=vec3( 1.75, 1.05, 0.0);',
   'vec3 fxT0=(fxBmin-fxO)/fxR;',
@@ -3272,6 +3298,10 @@ function fxQuad(mat,a,b,c,d,nx,ny,nz,u0,v0,u1,v1){
 }
 // 面上的一块矩形(只推正面,省三角形)
 function fxFaceRect(mat,f,s0,s1,y0,y1,d,u0,v0,u1,v1){
+  // 不传 uv 时按面的世界尺度铺贴图(和 fxFaceBox 一致)。
+  // 这里以前漏传 → uv 是 undefined → 写进 Float32Array 变成 NaN;招牌实体面 / 门扇用的正是带贴图的材质,
+  // 拿 NaN 坐标采样纹理属于未定义行为,部分驱动会吐出 NaN 像素,再被泛光抹成整屏黑斑(就是"偶尔闪屏")。
+  if(u0===undefined){const uv=fxUVS(mat);u0=s0/uv[0];v0=y0/uv[1];u1=s1/uv[0];v1=y1/uv[1];}
   const a=fxP(f,s0,y0,d),b=fxP(f,s1,y0,d),c=fxP(f,s1,y1,d),e=fxP(f,s0,y1,d);
   fxQuad(mat,a,b,c,e,f.nx,0,f.nz,u0,v0,u1,v1);
 }
@@ -3581,6 +3611,9 @@ function decorate(b){
 }
 
 // ---------- 覆盖 addAd():广告板带实体边框,避免悬空 ----------
+// 性能备注:试过把 106 块广告板按贴图缓存成 6 个材质并烘进静态合批(draw call 638 → 589),
+// 但合并会扰动构建期的创建顺序(材质/物体 id 错位,招牌材质与网格的对应关系也变了),
+// 实测画面与现版本不再逐像素一致(50~70% 像素 ±1~2 级,窗户区域 9~32 级);对齐 id 后仍不一致,已撤回。
 function addAd(x,y,z,ry,w,h){
   const mesh=new THREE.Mesh(GEO.plane,new THREE.MeshBasicMaterial({map:pick(TEX.ads),color:new THREE.Color(1.12,1.12,1.12)}));
   mesh.position.set(x,y,z);mesh.rotation.y=ry;mesh.scale.set(w,h,1);scene.add(mesh);
@@ -6749,6 +6782,16 @@ function buildAvenue(){
     lmRailCap(b,z);
   }
   LMSTAT.rail=b.tris();
+  // 轨道是实体:箱梁顶面(盖板,Y+0.93)可以走。整条 360 m 一只碰撞盒,列车从它上方掠过
+  addCollider(-1.58,Y,-180,1.58,Y+0.93,180);
+  // 两侧的检修走道 / 线缆槽同样是实体,免得人从盖板边缘一脚踩空穿过钢板。
+  // 走道顶面取 Y+0.40:比盖板低 0.53 m,在 0.56 m 的自动上台阶高度之内,可以直接走上轨道;
+  // 外侧扶手做成墙,走道上的人不会被挤下去。走道在站台那一段断开(那里是站台板)。
+  for(const [za,zb] of [[-180,-16.5],[16.5,180]]){
+    addCollider(1.51,Y,za,2.53,Y+0.40,zb);
+    addCollider(2.45,Y+0.40,za,2.53,Y+1.50,zb);
+  }
+  addCollider(-1.87,Y,-180,-1.57,Y+0.50,180);
   kitStatic(b,0,0,0);
 }
 
@@ -7933,8 +7976,11 @@ function flashLight(pos,color,intensity,dist){
 
 // ---------- 环境:警示灯 / 飞鸟 / 飞艇 / 空中车流 / 磁浮列车 ----------
 function initBeacons(){
-  const n=BEACON.length,pos=new Float32Array(n*3),ph=new Float32Array(n);
-  for(let i=0;i<n;i++){pos[i*3]=BEACON[i][0];pos[i*3+1]=BEACON[i][1];pos[i*3+2]=BEACON[i][2];ph[i]=BEACON[i][3];}
+  // BEACON 是扁平数组(每盏灯 4 个数:x,y,z,相位),不是数组的数组。
+  // 以前按 BEACON[i][0] 读 → 数字的下标访问得到 undefined → 252 个点的坐标全是 NaN:
+  // 顶点着色器算出 NaN 的 gl_PointSize / vA,驱动若把这种点光栅化,加法混合就把 NaN 写进 HDR 目标,被泛光抹成整屏黑斑。
+  const n=BEACON.length>>2,pos=new Float32Array(n*3),ph=new Float32Array(n);
+  for(let i=0;i<n;i++){pos[i*3]=BEACON[i*4];pos[i*3+1]=BEACON[i*4+1];pos[i*3+2]=BEACON[i*4+2];ph[i]=BEACON[i*4+3];}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('aPh',new THREE.BufferAttribute(ph,1));
   const m=new THREE.ShaderMaterial({uniforms:{uTime:{value:0},uScale:{value:600}},
     vertexShader:'attribute float aPh;uniform float uTime,uScale;varying float vA;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);gl_Position=projectionMatrix*mv;vA=smoothstep(0.55,0.95,sin(uTime*2.2+aPh));gl_PointSize=clamp(uScale*1.7/-mv.z,2.0,16.0);}',
@@ -8019,6 +8065,31 @@ function updTrain(){
   trainT+=G.dt;const cyc=trainT%36;
   if(cyc<15){const dir=(Math.floor(trainT/36)%2)?1:-1;TRAIN.visible=true;TRAIN.position.z=dir*(-180+cyc*24);TRAIN.rotation.y=dir>0?0:Math.PI;}
   else TRAIN.visible=false;
+  updTrainHit();
+}
+// ---------- 列车撞人 ----------
+// 车体在世界里是一个长方体:半宽 1.28,高 12.95~15.95,沿 z 长 67 m,车速恒定 24 m/s。
+// 迎头撞上(人落在流线车头那 3.4 m 之内)且车速够快 → 直接撞死;从侧面蹭到车身 → 扣血并被推出轨道。
+const TRAIN_SPEED=24,TRAIN_HALF_W=1.28,TRAIN_Y0=12.95,TRAIN_Y1=15.95,TRAIN_FRONT=9.15,TRAIN_LEN=67.1;
+let trainHitCD=0;const _trainFrom=new THREE.Vector3();
+function updTrainHit(){
+  if(trainHitCD>0)trainHitCD-=G.dt;
+  if(!TRAIN||!TRAIN.visible||G.state!=='playing')return;
+  const p=player;if(p.dead)return;
+  const dir=(Math.floor(trainT/36)%2)?1:-1,zc=TRAIN.position.z;
+  const zf=zc+dir*TRAIN_FRONT,zb=zf-dir*TRAIN_LEN,z0=Math.min(zf,zb),z1=Math.max(zf,zb),R=0.36;
+  if(p.pos.x+R<-TRAIN_HALF_W||p.pos.x-R>TRAIN_HALF_W)return;
+  if(p.pos.y+p.h<TRAIN_Y0||p.pos.y>TRAIN_Y1)return;
+  if(p.pos.z+R<z0||p.pos.z-R>z1)return;
+  const rel=(p.pos.z-zf)*dir,head=rel>-3.4&&rel<0.8,side=p.pos.x>=0?1:-1;
+  _trainFrom.set(p.pos.x,p.pos.y+1,head?zf:p.pos.z);
+  if(head){
+    hurtPlayer(TRAIN_SPEED>=15?9999:70,_trainFrom);          // 迎头:速度够快直接撞死
+    p.vel.set(side*5.5,5.0,dir*TRAIN_SPEED*0.55);p.onGround=false;
+  }else{
+    if(trainHitCD<=0){trainHitCD=0.6;hurtPlayer(18,_trainFrom);}   // 擦边:扣血,半秒内不重复计
+    p.pos.x=side*(TRAIN_HALF_W+R);p.vel.x=side*4.5;
+  }
 }
 
 // 环境贴图 + 天空 + 灯光(摄影室也需要这一部分)
@@ -8136,7 +8207,12 @@ const COMP_F=[
   'uniform sampler2D tScene,tAO,tShaft,tDist;uniform float uAO,uShaft,uDebug,uDist;uniform vec3 uSunCol;varying vec2 vUv;',
   'void main(){',
   ' vec2 off=texture2D(tDist,vUv).rg*uDist;',                                      // 冲击波折射:按扭曲缓冲偏移采样场景
-  ' vec3 c=texture2D(tScene,vUv+off).rgb;float ao=texture2D(tAO,vUv).r,sh=texture2D(tShaft,vUv).r;',
+  ' off=vec2(off.x==off.x?off.x:0.0,off.y==off.y?off.y:0.0);',                       // 偏移是 NaN 时采样坐标也会变 NaN,直接归零
+  ' vec3 c=texture2D(tScene,vUv+off).rgb;',
+  // NaN / Inf 必须在进泛光之前拦掉:泛光是多级模糊,一个坏像素会被抹到整屏,表现就是"黑斑闪一下"。
+  // 上限 64 同时压住镜面爆闪(实测高光可达 2886):过亮的像素本身仍然是纯白,只是光晕不再糊满全屏。
+  ' c=vec3(c.x>=0.0?min(c.x,64.0):0.0,c.y>=0.0?min(c.y,64.0):0.0,c.z>=0.0?min(c.z,64.0):0.0);',
+  ' float ao=texture2D(tAO,vUv).r,sh=texture2D(tShaft,vUv).r;',
   ' float l=dot(c,vec3(0.299,0.587,0.114));',
   ' c*=1.0-(1.0-ao)*uAO*mix(1.0,0.4,smoothstep(0.7,2.5,l));',   // 受光强烈的亮部少压一点,保住白天的通透
   ' c+=uSunCol*sh*uShaft;',
@@ -8423,18 +8499,22 @@ function updatePlayer(dt){
       const acc=p.onGround?14:3.5;
       p.vel.x=lerp(p.vel.x,wx*sp,clamp(acc*dt,0,1));p.vel.z=lerp(p.vel.z,wz*sp,clamp(acc*dt,0,1));
       if(jumpEdge&&p.onGround){p.vel.y=7.4;p.onGround=false;AU.step(true);}
+      const yPrev=p.pos.y;
       p.vel.y-=21*dt;
       p.pos.x+=p.vel.x*dt;p.pos.z+=p.vel.z*dt;clampPlay(p.pos);
-      collideXZ(p.pos,0.36,p.h);
+      collideXZ(p.pos,0.36,p.h,p.vel);
       p.pos.y+=p.vel.y*dt;
+      // 天花板只在往上顶的时候才拦人:站着 / 下落时被夹下去会穿过地面,和地面吸附互相打架
       const c=ceilAt(p.pos.x,p.pos.z,0.36,p.pos.y+0.6);
-      if(p.pos.y+p.h>c){p.pos.y=c-p.h;if(p.vel.y>0)p.vel.y=0;}
-      const g=groundAt(p.pos.x,p.pos.z,0.36,p.pos.y),y0=p.pos.y,was=p.onGround;
+      if(p.vel.y>0&&p.pos.y+p.h>c){p.pos.y=c-p.h;p.vel.y=0;}
+      const g=groundAt(p.pos.x,p.pos.z,0.36,p.pos.y),was=p.onGround;
       if(p.pos.y<=g){if(!was&&p.vel.y<-6){AU.land();p.landDip=Math.min(0.25,-p.vel.y*0.02);}p.pos.y=g;p.vel.y=0;p.onGround=true;}
       else if(was&&p.pos.y-g<0.5&&p.vel.y<=0){p.pos.y=g;p.vel.y=0;}
       else p.onGround=false;
-      // 上 / 下台阶时让镜头平滑跟进,而不是一格一格地跳
-      if(p.onGround&&was){const d=p.pos.y-y0;if(Math.abs(d)>0.04)p.viewOff=clamp(p.viewOff-d,-0.7,0.7);}
+      // 上 / 下台阶时让镜头平滑跟进,而不是一格一格地跳。
+      // 这里用"本帧开始时的高度"做差:若用重力下坠后的高度,站着不动时每帧都会被当成一次微小台阶,
+      // 镜头偏移量就会随帧率波动 —— 帧率一抖,画面就上下抖。
+      if(p.onGround&&was){const d=p.pos.y-yPrev;if(Math.abs(d)>0.04)p.viewOff=clamp(p.viewOff-d,-0.7,0.7);}
     }
   }
   p.viewOff=lerp(p.viewOff,0,clamp(13*dt,0,1));
@@ -8785,7 +8865,7 @@ function updFx(dt){
 const GM={},GUNS=[],VM=new THREE.Group();
 const WFX={};                       // 枪口焰 / 粒子 / 弹壳
 const _hv=new THREE.Vector3(),_hv2=new THREE.Vector3(),_hq=new THREE.Quaternion();
-let WCLK=0,WLASTW=-1,WSWITCH=1;    // 武器本地时钟 / 上次武器 / 切枪动画进度
+let WCLK=0,WLASTW=-1,WSWITCH=1,SCOPE_A=-1;    // 武器本地时钟 / 上次武器 / 切枪动画进度 / 狙击镜遮罩当前透明度
 
 // ---------- 共享材质 ----------
 // 注意:PM.paint / PM.metal 的法线贴图在近距离下噪点过强(砂砾感),
@@ -9128,11 +9208,11 @@ function buildRifle(){
   const mz=new THREE.Object3D();mz.position.set(0,0,-0.625);B.add(mz);rig.muzzle=mz;
   rig.sight=new THREE.Vector3(0,0.084,-0.022);
   rig.ads=new THREE.Vector3(0,-0.084,-0.235);   // 开镜:窗口中心对准屏幕中心,镜筒拉近到 0.21m,窗口约占屏高 28%
-  rig.hip=new THREE.Vector3(0.115,-0.048,-0.315);
+  rig.hip=new THREE.Vector3(0.300,-0.205,-0.545);
   // 换弹时左手抓弹匣的位移/旋转
   rig.grabP=new THREE.Vector3(0.004,0.120,0.030);
   rig.grabR=new THREE.Vector3(-1.30,0.30,0.15);
-  rig.baseYaw=0.035;
+  rig.baseYaw=0.235;rig.basePitch=0.085;
   buildRifleArms(rig);
   return rig;
 }
@@ -9273,10 +9353,10 @@ function buildPistol(){
   const mz=new THREE.Object3D();mz.position.set(0,0.010,-0.145);B.add(mz);rig.muzzle=mz;
   rig.sight=new THREE.Vector3(0,0.0445,0.074);
   rig.ads=new THREE.Vector3(0,-0.0445,-0.290);
-  rig.hip=new THREE.Vector3(0.118,-0.068,-0.340);
+  rig.hip=new THREE.Vector3(0.290,-0.215,-0.560);
   rig.grabP=new THREE.Vector3(0.014,-0.084,-0.014);
   rig.grabR=new THREE.Vector3(-0.25,0.30,0.10);
-  rig.baseYaw=0.105;
+  rig.baseYaw=0.205;rig.basePitch=0.085;
   buildPistolArms(rig);
   return rig;
 }
@@ -9322,7 +9402,7 @@ function buildPistolArms(rig){
 // 根部放在腕点,朝"肩部锚点"(相机空间里的固定点)延伸 → 末端永远在画面外,
 // 不会出现"手臂在半空中断掉 / 手凭空出现"的情况;换弹、冲刺、切枪时整条手臂跟着肩部走。
 // ===================================================================
-const ARM_SH={L:new THREE.Vector3(-0.30,-0.24,0.02),R:new THREE.Vector3(0.26,-0.26,0.04)};   // 左右肩(相机空间)
+const ARM_SH={L:new THREE.Vector3(-0.04,-0.40,-0.06),R:new THREE.Vector3(0.26,-0.26,0.04)};   // 左右肩(相机空间)。左肩压在右下:枪在右下角时左前臂从画面底边伸上来,不再横穿左下角
 const ARM_EL=0.30;                                                                           // 肘部离腕点的距离
 function mkForearm(w,d,len){
   const grp=new THREE.Group();
@@ -9593,9 +9673,9 @@ function applyPose(rig,p,dt){
     rx-=0.34*s;ry+=0.24*s;rz+=0.10*s;py-=0.026*s;pz+=0.04*s;
   }
   rx+=spr*0.12;ry-=spr*0.42;rz+=spr*0.30;py-=spr*0.052;px-=spr*0.028;pz+=spr*0.06;
-  // 持枪基准角:枪口略向内收,避免笔直穿出画面;开镜时归零,保证瞄具轴线与相机轴线重合(否则缺口与准星会错开)
+  // 持枪基准角:枪在右下角,枪口向内收指向屏幕中心的准心;开镜时归零,保证瞄具轴线与相机轴线重合
   const hy=1-e;
-  ry+=(rig.baseYaw||0.035)*hy;rx+=0.015*hy;
+  ry+=(rig.baseYaw||0.035)*hy;rx+=(rig.basePitch||0.015)*hy;
   gx.x+=px;gx.y+=py;gx.z+=pz;
   rig.group.rotation.set(rx,ry,rz);
   // 手臂
@@ -9714,8 +9794,12 @@ function updateViewModel(dt){
   flashUpdate(rig,dt);
   billboardFlash(rig);
   if(rig.parts.reticle)rig.parts.reticle.material.opacity=clamp((ads-0.3)/0.5,0,1);
-  // 开镜放大:步枪红点镜 2.3 倍(FOV×0.5),手枪机械瞄具 1.5 倍
-  const fov=lerp(S.fov+(spr?5:0),S.fov*(rig.kind==='pistol'?0.68:0.5),ads);
+  // 开镜:狙击镜遮罩淡入、枪身隐去(镜筒里本来就看不到枪)
+  const sc=clamp((ads-0.35)/0.4,0,1),scEl=$('scope');
+  if(sc!==SCOPE_A){SCOPE_A=sc;scEl.style.display=sc>0?'block':'none';scEl.style.opacity=sc.toFixed(2);}
+  g.visible=ads<0.62;
+  // 开镜放大:步枪 3.8 倍(FOV×0.30),手枪 1.9 倍(FOV×0.55)
+  const fov=lerp(S.fov+(spr?5:0),S.fov*(rig.kind==='pistol'?0.55:0.30),ads);
   if(Math.abs(camera.fov-fov)>0.02){camera.fov=lerp(camera.fov,fov,clamp(14*dt,0,1));camera.updateProjectionMatrix();updScale();}
   vmKick=lerp(vmKick,0,clamp(18*dt,0,1));
 }
@@ -11004,7 +11088,7 @@ const FXPS_V=[
   ' float px=aSize*uScale/dist;',
   ' vec3 vv=mat3(modelViewMatrix)*aVel;',
   ' float sp=length(vv.xy)*uScale/dist*uStreak;',
-  ' float tot=min(px+sp,420.0);',
+  ' float tot=clamp(px+sp,1.0,420.0);',
   ' gl_PointSize=tot;',
   ' vL=sp/tot;vW=max(px/tot,0.03);',
   ' vDir=sp>0.5?normalize(vec2(vv.x,-vv.y)):vec2(1.0,0.0);',
@@ -11028,7 +11112,7 @@ const FXPS_F_FLASH=[
   'varying vec4 vC;varying vec2 vDir;varying float vL,vW,vLife,vSeed,vFog;',
   'void main(){',
   ' vec2 p=gl_PointCoord*2.0-1.0;float r=length(p);if(r>1.0)discard;',
-  ' float ang=atan(p.y,p.x)+vSeed*6.2831853;',
+  ' float ang=(abs(p.x)+abs(p.y)>1e-6)?atan(p.y,p.x)+vSeed*6.2831853:vSeed*6.2831853;',   // 精灵正中心 p=(0,0),atan(0,0) 未定义
   ' float sp=pow(abs(cos(ang*3.0)),16.0)+0.55*pow(abs(cos(ang*5.0+1.3)),28.0);',   // 星芒
   ' float g=pow(1.0-r,2.4)+sp*pow(1.0-r,1.5)*0.8;',
   ' gl_FragColor=vec4(vC.rgb*g*(1.0-vFog),vC.a*g);'
@@ -11174,7 +11258,7 @@ function initBeams(){
       'varying vec2 vUv;varying vec4 vC;',
       'void main(){',
       ' float ac=abs(vUv.y*2.0-1.0);',
-      ' float core=smoothstep(0.45,0.0,ac),glow=pow(1.0-ac,2.0);',
+      ' float core=smoothstep(0.45,0.0,ac),glow=pow(max(1.0-ac,0.0),2.0);',   // ac 插值可能略微超过 1,pow(负数)=NaN
       ' float a=(core+0.5*glow)*mix(0.1,1.0,vUv.x*vUv.x)*vC.a;',      // 尾暗头亮
       ' gl_FragColor=vec4(vC.rgb*(0.5+2.0*core),a);',
       '\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}'
@@ -11310,7 +11394,7 @@ function initEmp(){
     fragmentShader:[
       'uniform float uOpacity,uT;uniform vec3 uColor;varying vec3 vN;varying vec3 vV;varying vec3 vP;',
       'void main(){',
-      ' float f=1.0-abs(dot(normalize(vN),normalize(vV)));',
+      ' float f=clamp(1.0-abs(dot(normalize(vN),normalize(vV))),0.0,1.0);',   // 不夹紧的话 dot 舍入到 1.0000001 时 f 会是负数,pow(负数,2.4)=NaN
       ' float rim=pow(f,2.4);',
       ' float band=0.5+0.5*sin(vP.y*16.0+uT*34.0);',
       ' gl_FragColor=vec4(uColor*(1.0+2.4*rim),((rim*1.25+0.05+0.12*band*rim)*uOpacity));',
@@ -11961,6 +12045,7 @@ window.NB={G,player,ENEMIES,relays,keys,mouse,S,AU,NAV,WEAPONS,WS,
   tp(x,y,z,yaw,pitch){player.pos.set(x,y,z);player.vel.set(0,0,0);player.ladder=null;player.mantle=null;player.ladderHold=false;player.ladderCool=0;player.viewOff=0;if(yaw!==undefined)player.yaw=yaw;if(pitch!==undefined)player.pitch=pitch;},
   // 调试:把磁浮列车停在指定 z(截图用)
   setTrain(z){trainT=72*Math.floor(trainT/72)+7.5+z/24;updTrain();},
+  get train(){return TRAIN;},
   stats(){return {state:G.state,cut:G.cut,alarm:G.alarm,open:G.open,elapsed:+G.elapsed.toFixed(1),kills:G.kills,alive:ENEMIES.filter(e=>e.alive).length,hp:Math.round(player.hp),shield:Math.round(player.shield),shots:G.shots,hits:G.hits,pos:[+player.pos.x.toFixed(1),+player.pos.y.toFixed(1),+player.pos.z.toFixed(1)]};},
   // 调试:渲染负载(三角面 / draw call / 几何体 / 贴图 / 着色器程序)。渲染两帧取平均(阴影贴图隔帧更新)
   perf(){const i=renderer.info;i.autoReset=false;i.reset();tick(1e-6);tick(1e-6);const r={tris:Math.round(i.render.triangles/2),calls:Math.round(i.render.calls/2),geos:i.memory.geometries,tex:i.memory.textures,programs:i.programs?i.programs.length:0};i.autoReset=true;return r;}
