@@ -140,6 +140,40 @@ html,body{width:100%;height:100%;overflow:hidden;background:#a9cdee;color:#eef8f
 .brief b{color:#ffd98a;font-weight:600}
 .brief .tip{font-size:12px;color:#a9c9de}
 .menu{margin-top:14px;display:flex;flex-direction:column;gap:8px;width:280px}
+.gen-note{display:inline-flex;align-items:center;align-self:flex-start;margin-top:12px;padding:7px 20px 7px 15px;font-size:clamp(22px,2vw,28px);font-weight:600;letter-spacing:.07em;line-height:1.2;color:#fff;white-space:nowrap;background:linear-gradient(90deg,rgba(255,61,139,.34),rgba(25,211,255,.22) 62%,rgba(25,211,255,.05));border:1px solid rgba(255,130,185,.72);border-left:4px solid var(--acc2);border-radius:2px;box-shadow:0 0 24px rgba(255,61,139,.28),inset 0 0 20px rgba(25,211,255,.12);text-shadow:0 0 14px rgba(25,211,255,.6);animation:genPulse 2.8s ease-in-out infinite alternate}
+.gen-note i{flex:none;width:10px;height:10px;margin-right:12px;background:var(--acc2);box-shadow:0 0 10px var(--acc2);transform:rotate(45deg)}
+.gen-note b{margin:0 .3em;color:#ffe27a;font-weight:700;letter-spacing:.03em;text-shadow:0 0 14px rgba(255,210,61,.6)}
+@keyframes genPulse{from{box-shadow:0 0 18px rgba(255,61,139,.22),inset 0 0 18px rgba(25,211,255,.10)}to{box-shadow:0 0 32px rgba(255,61,139,.44),inset 0 0 24px rgba(25,211,255,.20)}}
+@media (prefers-reduced-motion:reduce){.gen-note{animation:none}}
+.credit{align-self:flex-start;margin-top:14px;padding:9px 14px 10px;width:100%;max-width:540px;border-left:3px solid rgba(150,228,255,.42);background:rgba(8,20,36,.55);font-size:12.5px;line-height:1.8;color:#cfe6f5;letter-spacing:.03em}
+.credit b{color:#fff;font-weight:600}
+.credit .sep{color:#5b8aa6;margin:0 7px}
+.credit a{color:#6fe3ff;text-decoration:underline;text-decoration-color:rgba(111,227,255,.45);text-underline-offset:3px;transition:color .12s,text-shadow .12s}
+.credit a:hover{color:#fff;text-shadow:0 0 10px rgba(25,211,255,.85);text-decoration-color:#fff}
+@media (max-height:780px){
+  .gen-note{margin-top:9px;padding:6px 17px 6px 13px;font-size:22px}
+  .gen-note i{width:9px;height:9px;margin-right:10px}
+  .brief{margin-top:11px;padding:9px 14px}
+  .menu{margin-top:10px;gap:6px}
+  .menu button{padding:8px 16px}
+  .credit{margin-top:10px;padding:7px 12px 8px;font-size:11.5px;line-height:1.65}
+}
+@media (max-height:680px){
+  .tw{overflow-y:auto;justify-content:center;justify-content:safe center;padding-top:10px;padding-bottom:10px}
+  .logo-en{font-size:38px}
+  .logo-cn{margin-top:5px;font-size:16px}
+  .logo-sub{margin-top:4px;font-size:11px}
+  .gen-note{margin-top:7px;padding:4px 14px 4px 11px;font-size:18px}
+  .gen-note i{width:7px;height:7px;margin-right:8px}
+  .brief{margin-top:8px;padding:7px 12px}
+  .brief-line{font-size:14px}
+  .brief p,.brief ul{margin-top:4px;font-size:12.5px;line-height:1.5}
+  .brief .tip{font-size:11px}
+  .menu{margin-top:8px;gap:5px}
+  .menu button{padding:6px 14px;font-size:14px}
+  .credit{margin-top:8px;padding:6px 10px;font-size:11px;line-height:1.55}
+  .foot{font-size:10px;max-width:34vw}
+}
 button{font:inherit;color:#eaf6ff;background:rgba(10,28,48,.78);border:1px solid var(--line);padding:10px 16px;font-size:15px;letter-spacing:.14em;text-align:left;cursor:pointer;transition:all .12s;border-radius:2px}
 button small{float:right;font-size:11px;letter-spacing:.24em;color:#8fd9f5;margin-top:4px}
 button:hover{background:rgba(25,211,255,.24);border-color:var(--acc);transform:translateX(4px)}
@@ -241,6 +275,7 @@ button.primary{background:linear-gradient(90deg,rgba(25,211,255,.42),rgba(25,211
     <div class="logo-en">ROGUE DOME</div>
     <div class="logo-cn">穹顶叛变</div>
     <div class="logo-sub">未来都市 · 第 9 区 · 12:40</div>
+    <div class="gen-note"><i></i>使用 <b>MiniMax M4</b> 纯代码生成</div>
     <div class="brief">
       <div class="brief-head">任务简报 // BRIEFING</div>
       <div class="brief-line">城市防御 AI「穹顶」叛变,整片街区被封锁。</div>
@@ -256,6 +291,12 @@ button.primary{background:linear-gradient(90deg,rgba(25,211,255,.42),rgba(25,211
       <button data-act="deploy" class="primary">开始行动 <small>DEPLOY</small></button>
       <button data-act="settings">设置 <small>SETTINGS</small></button>
       <button data-act="controls">操作说明 <small>CONTROLS</small></button>
+    </div>
+    <div class="credit">
+      <div>2026年 12月<span class="sep">·</span>作者 <b>SHBT2025</b></div>
+      <div>GitHub 开源地址：<a href="https://SHBT2025.github.io/weilaifpsm4/" target="_blank" rel="noopener noreferrer">https://SHBT2025.github.io/weilaifpsm4/</a></div>
+      <div>作者 抖音号：<b>TE_earth</b></div>
+      <div>YouTube 频道：<a href="https://www.youtube.com/@tewld" target="_blank" rel="noopener noreferrer">https://www.youtube.com/@tewld</a></div>
     </div>
   </div>
   <div class="foot">灵感来自 Saltline(Claude Fable 5.2 单提示词生成的单文件 FPS)· 本作把舞台从雨夜港口搬到晴空下的未来都市 · 全部贴图 / 模型 / 音效由代码实时生成,零外部素材</div>
