@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>NEON BREACH · 晴空断线 — 未来都市 FPS</title>
+<title>ROGUE DOME · 穹顶叛变 — 未来都市 FPS</title>
 <style>
 :root{--acc:#19d3ff;--acc2:#ff3d8b;--warn:#ffb020;--bad:#ff4a4a;--ok:#3dffa0;--panel:rgba(7,18,32,.62);--line:rgba(150,228,255,.38)}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -59,6 +59,19 @@ html,body{width:100%;height:100%;overflow:hidden;background:#a9cdee;color:#eef8f
 #emp .key,#slots span{font-size:11px;border:1px solid var(--line);padding:0 5px;border-radius:2px;color:#9fe9ff}
 #emp .key{margin-left:2px}
 #emp.ready .lbl{color:#fff;text-shadow:0 0 8px #c08bff}
+/* 光剑 HUD:装备光剑时替换弹药读数 */
+#saber-hud{margin:2px 0 6px}
+#saber-row{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+#saber-row .lbl{font-size:11px;letter-spacing:.2em;color:#9fe9ff}
+#saber-row .bar{flex:none;width:128px;height:9px}
+.bar.saber i{background:linear-gradient(90deg,#2f8cff,#9fe8ff)}
+.bar.saber.low i{background:linear-gradient(90deg,#ff4a4a,#ffb020)}
+#saber-num{width:38px;text-align:right;font-size:22px;color:#fff}
+#saber-gear-row{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:5px}
+#saber-gear-row .tag{font-size:11px;letter-spacing:.2em}
+#saber-gear{font-family:Consolas,"SF Mono","Menlo",monospace;font-size:22px;font-weight:700;color:#bfeeff;text-shadow:0 0 12px rgba(60,180,255,.85)}
+#saber-gear-row .key{font-size:11px;border:1px solid var(--line);padding:0 5px;border-radius:2px;color:#9fe9ff}
+#saber-hud.dead #saber-gear,#saber-hud.dead #saber-num{color:#ff8a7a;text-shadow:0 0 12px rgba(255,80,60,.7)}
 #slots{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
 #slots span{opacity:.5}
 #slots span.on{opacity:1;background:rgba(25,211,255,.22);color:#fff;border-color:var(--acc)}
@@ -139,7 +152,9 @@ button.primary{background:linear-gradient(90deg,rgba(25,211,255,.42),rgba(25,211
 .card .row{display:flex;align-items:center;gap:14px;margin-top:16px;font-size:14px;color:#d6ecfb}
 .card .row>span:first-child{width:120px;color:#9fe9ff;letter-spacing:.1em}
 .card .row input[type=range]{flex:1;accent-color:#19d3ff}
-.card .row .val{width:48px;text-align:right;font-family:Consolas,monospace;color:#fff}
+.card .row .val{width:58px;text-align:right;font-family:Consolas,monospace;color:#fff}
+.subnote{margin:5px 0 -6px 134px;font-size:11.5px;line-height:1.55;color:#8fb6cf}
+.subnote b{color:#bfeeff;font-weight:600}
 .seg{display:flex;gap:6px;flex:1}
 .seg button{flex:1;padding:7px 0;text-align:center;font-size:13px;letter-spacing:.1em}
 .seg button.on{background:rgba(25,211,255,.34);border-color:var(--acc);color:#fff}
@@ -198,8 +213,12 @@ button.primary{background:linear-gradient(90deg,rgba(25,211,255,.42),rgba(25,211
   <div id="hud-br" class="panel">
     <div id="weapon-name">VK-7 脉冲步枪</div>
     <div id="ammo"><span id="ammo-mag" class="num">30</span><span class="sep">/</span><span id="ammo-res" class="num">150</span></div>
+    <div id="saber-hud" class="hidden">
+      <div id="saber-row"><span class="lbl">能量</span><div class="bar saber" id="saber-bar"><i id="saber-fill"></i></div><span id="saber-num" class="num">100</span></div>
+      <div id="saber-gear-row"><span class="tag">光刃长度</span><span id="saber-gear">1.5 m</span><span class="key">右键</span></div>
+    </div>
     <div id="emp"><span class="lbl">EMP</span><div class="bar emp"><i id="emp-fill"></i></div><span class="key">F</span></div>
-    <div id="slots"><span id="slot-0" class="on">1 步枪</span><span id="slot-1">2 手枪</span></div>
+    <div id="slots"><span id="slot-0" class="on">1 步枪</span><span id="slot-1">2 手枪</span><span id="slot-2" class="hidden">3 光剑</span></div>
   </div>
   <div id="xhair"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="d"></i></div>
   <div id="hitm"><i></i><i></i><i></i><i></i></div>
@@ -211,16 +230,16 @@ button.primary{background:linear-gradient(90deg,rgba(25,211,255,.42),rgba(25,211
 <div id="lockhint" class="hidden">点击画面继续</div>
 
 <div id="screen-loading" class="screen">
-  <div class="lt">NEON BREACH</div>
-  <div class="ls">晴 空 断 线</div>
+  <div class="lt">ROGUE DOME</div>
+  <div class="ls">穹 顶 叛 变</div>
   <div id="load-bar"><i></i></div>
   <div id="load-msg">初始化…</div>
 </div>
 
 <div id="screen-title" class="screen hidden">
   <div class="tw">
-    <div class="logo-en">NEON BREACH</div>
-    <div class="logo-cn">晴空断线</div>
+    <div class="logo-en">ROGUE DOME</div>
+    <div class="logo-cn">穹顶叛变</div>
     <div class="logo-sub">未来都市 · 第 9 区 · 12:40</div>
     <div class="brief">
       <div class="brief-head">任务简报 // BRIEFING</div>
@@ -279,7 +298,8 @@ button.primary{background:linear-gradient(90deg,rgba(25,211,255,.42),rgba(25,211
   <div class="card">
     <h2>设置<small>SETTINGS</small></h2>
     <div class="row"><span>画质</span><div class="seg" id="seg-quality"><button data-act="q-low">低</button><button data-act="q-medium">中</button><button data-act="q-high">高</button></div></div>
-    <div class="row"><span>鼠标灵敏度</span><input type="range" id="set-sens" min="0.3" max="2.5" step="0.05"><span class="val" id="val-sens"></span></div>
+    <div class="row"><span>鼠标灵敏度</span><input type="range" id="set-sens" min="0" max="1000" step="1"><span class="val" id="val-sens"></span></div>
+    <div class="subnote">倍率等比调节(×0.05 ~ ×5.00):拖同样的距离,视角速度固定翻倍 / 减半 · 当前<b id="sens-word">标准</b></div>
     <div class="row"><span>视野 FOV</span><input type="range" id="set-fov" min="60" max="100" step="1"><span class="val" id="val-fov"></span></div>
     <div class="row"><span>主音量</span><input type="range" id="set-vol" min="0" max="1" step="0.02"><span class="val" id="val-vol"></span></div>
     <div class="row"><span>背景音乐</span><div class="seg" id="seg-music"><button data-act="music-on">开</button><button data-act="music-off">关</button></div></div>
@@ -294,10 +314,10 @@ button.primary{background:linear-gradient(90deg,rgba(25,211,255,.42),rgba(25,211
     <div class="keys">
       <div><b>W</b><b>A</b><b>S</b><b>D</b></div><div>移动</div>
       <div><b>鼠标</b></div><div>转动视角</div>
-      <div><b>左键</b></div><div>射击</div>
-      <div><b>右键</b></div><div>举枪瞄准(红点镜)</div>
+      <div><b>左键</b></div><div>射击(光剑:劈砍)</div>
+      <div><b>右键</b></div><div>举枪瞄准 / 光剑调节长度(1.5 → 3 → 5 m)</div>
       <div><b>R</b></div><div>换弹</div>
-      <div><b>Q</b> / <b>1</b><b>2</b></div><div>切换步枪 / 手枪</div>
+      <div><b>Q</b> / <b>1</b><b>2</b><b>3</b></div><div>切换武器(3 为光剑,需先找到)</div>
       <div><b>E</b>(按住)</div><div>切断中继</div>
       <div><b>F</b></div><div>EMP 脉冲(瘫痪范围内的敌人)</div>
       <div><b>空格</b></div><div>跳跃</div>
@@ -1358,6 +1378,12 @@ const DEF={quality:'medium',sens:1.0,vol:0.8,fov:78,music:true};
 const S=Object.assign({},DEF);
 try{Object.assign(S,JSON.parse(localStorage.getItem('neonbreach.v1')||'{}'));}catch(e){}
 function saveS(){try{localStorage.setItem('neonbreach.v1',JSON.stringify(S));}catch(e){}}
+// 鼠标灵敏度:滑块用对数刻度(0..1000),S.sens 仍是实际倍率(兼容旧存档 0.3~2.5)
+// 拖同样的距离 = 固定倍率变化(×2 / ÷2),两端可到 ×0.05(极慢)与 ×5.00(极快)
+const SENS_MIN=0.05,SENS_MAX=5.0,SENS_RATIO=SENS_MAX/SENS_MIN;
+function sensFromT(t){t=clamp(t,0,1);return Math.round(SENS_MIN*Math.pow(SENS_RATIO,t)*100)/100;}
+function tFromSens(s){s=clamp(+s||1,SENS_MIN,SENS_MAX);return Math.log(s/SENS_MIN)/Math.log(SENS_RATIO);}
+function sensWord(s){return s<0.2?'极慢':s<0.45?'很慢':s<0.8?'偏慢':s<1.25?'标准':s<2.0?'偏快':s<3.2?'快':'极快';}
 const QUAL={
   // low:关闭后期管线(无辉光/SSAO/光束)与阴影,渲染分辨率 85%——最省;画面保持明亮但没有投影与后期
   // medium:完整后期(SSAO 8 采样 + 体积光束 10 步 + 辉光 + 调色),阴影 2048
@@ -1473,6 +1499,45 @@ const AU={ctx:null,ok:false,intensity:0.2,nextBeat:0,beat:0,
     o.type=type; o.frequency.value=f; l.type='lowpass'; l.frequency.setValueAtTime(cut,t); l.frequency.exponentialRampToValueAtTime(Math.max(80,cut*0.25),t+dur);
     g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(vol,t+0.006); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
     o.connect(l); l.connect(g); g.connect(dest||this.musicBus); o.start(t); o.stop(t+dur+0.03);
+  },
+  // ---------- 光剑音效 ----------
+  saberOn(){ if(!this.ok)return; this.tone('sawtooth',70,190,0.34,0.16); this.tone('triangle',150,330,0.30,0.10); this.nburst(0.26,0.14,'bandpass',850,1.4,0,this.master,2600); },
+  saberOff(){ if(!this.ok)return; this.tone('sawtooth',190,62,0.26,0.15); this.nburst(0.14,0.09,'bandpass',700,1.6,0,this.master,240); },
+  saberSwing(i){
+    if(!this.ok)return; const f=[330,290,250,310,270][(i|0)%5];
+    this.nburst(0.24,0.36,'bandpass',f*3.2,1.5,0,this.master,f*0.85);
+    this.tone('sawtooth',f,f*0.5,0.20,0.09,0,this.master);
+    this.nburst(0.10,0.14,'highpass',5200,1.0,0.03);
+  },
+  saberHit(){ if(!this.ok)return; this.nburst(0.18,0.55,'bandpass',1700,1.1,0,this.master,380); this.tone('square',540,110,0.13,0.20); this.nburst(0.07,0.30,'highpass',3200,1); },
+  saberClash(pos){ const b=this.at(pos); if(!b)return; this.nburst(0.22,0.55,'bandpass',2300,1.6,0,b,520); this.tone('sawtooth',430,105,0.18,0.22,0,b); },
+  saberExtend(g){ if(!this.ok)return; const f=[150,125,100][(g|0)%3]; this.tone('sawtooth',f*0.8,f*2.1,0.22,0.13); this.nburst(0.20,0.18,'bandpass',f*8,1.6,0,this.master,f*26); },
+  saberChargeTick(){ if(!this.ok)return; this.tone('sine',680+Math.random()*220,1020,0.07,0.06); this.nburst(0.05,0.07,'bandpass',2200,2.5); },
+  saberHum(on){
+    if(!this.ok)return;
+    if(!this._sh){
+      if(!on)return;
+      const c=this.ctx,g=c.createGain(),f=c.createBiquadFilter();
+      f.type='lowpass';f.frequency.value=480;f.Q.value=1.4;
+      const o1=c.createOscillator(),o2=c.createOscillator(),o3=c.createOscillator();
+      o1.type='sawtooth';o1.frequency.value=57;o2.type='triangle';o2.frequency.value=114;o3.type='sawtooth';o3.frequency.value=171.5;
+      const g2=c.createGain();g2.gain.value=0.50;const g3=c.createGain();g3.gain.value=0.26;
+      o1.connect(f);o2.connect(g2);g2.connect(f);o3.connect(g3);g3.connect(f);f.connect(g);g.connect(this.master);
+      o1.start();o2.start();o3.start();
+      this._sh={g,f,o1,o2,o3,on:false};
+    }
+    const S=this._sh;if(S.on===on)return;
+    const t=this.ctx.currentTime;S.g.gain.cancelScheduledValues(t);
+    if(on){S.on=true;S.g.gain.setValueAtTime(0.0001,t);S.g.gain.linearRampToValueAtTime(0.085,t+0.13);}
+    else{S.on=false;S.g.gain.setValueAtTime(Math.max(0.0001,S.g.gain.value),t);S.g.gain.exponentialRampToValueAtTime(0.0001,t+0.12);}
+  },
+  saberHumPitch(f){
+    if(!this.ok||!this._sh)return;const S=this._sh,t=this.ctx.currentTime;
+    if(S._pf!==undefined&&Math.abs(S._pf-f)<0.01)return;S._pf=f;
+    if(S.o1.frequency.setTargetAtTime){
+      S.o1.frequency.setTargetAtTime(57*f,t,0.045);S.o2.frequency.setTargetAtTime(114*f,t,0.045);S.o3.frequency.setTargetAtTime(171.5*f,t,0.045);
+      S.f.frequency.setTargetAtTime(420+300*f,t,0.06);
+    }
   }
 };
 
@@ -6878,6 +6943,35 @@ function brkCrateGeo(b,s){
   for(const sx of [-1,1])for(const sz of [-1,1])b.add(K.box(s*0.10,s*0.94,s*0.10,0.008),MX.steelD,sx*h*0.92,h,sz*h*0.92);
   b.add(K.box(s*0.40,s*0.22,0.02,0.004),MX.hazard,0,h*1.15,s*0.48);
 }
+// 隐藏武器箱:军用级光剑运输箱(深色合金箱体 + 包角 / 警示条 / 锁扣指示灯 / 侧面提手)。打坏后掉出光剑
+function brkSaberCrateGeo(b){
+  const W=0.98,D=0.88,H=0.96;
+  b.add(K.box(W,H,D,0.022),MX.steelD,0,H/2+0.05,0);              // 箱体
+  b.add(K.box(W+0.05,0.09,D+0.05,0.014),MX.steel,0,0.065,0);     // 底座包边
+  b.add(K.box(W+0.06,0.10,D+0.06,0.014),MX.steel,0,H,0);         // 顶盖包边
+  b.add(K.box(W-0.16,0.05,D-0.16,0.010),MX.dark,0,H+0.075,0);    // 顶盖内嵌板
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+    b.add(K.box(0.11,H*0.94,0.11,0.012),MX.steel,sx*(W/2-0.045),H/2+0.05,sz*(D/2-0.045));   // 四角包铁
+    b.add(K.box(0.15,0.11,0.15,0.014),MX.poly,sx*(W/2-0.04),H+0.055,sz*(D/2-0.04));          // 顶角护块
+  }
+  // 正面(+Z):内嵌面板 / 警示条 / 双锁扣 + 指示灯 / 顶部灯条
+  b.add(K.box(0.66,0.42,0.02,0.008),MX.dark,0,H*0.58,D/2+0.006);
+  b.add(K.box(0.68,0.10,0.02,0.004),MX.hazard,0,0.30,D/2+0.010);
+  b.add(K.box(0.50,0.024,0.012,0.004),MX.glowC,0,H*0.80,D/2+0.012);
+  for(const sx of [-1,1]){
+    b.add(K.box(0.16,0.09,0.03,0.006),MX.steel,sx*0.19,H*0.58,D/2+0.02);
+    b.add(K.box(0.085,0.034,0.012,0.002),sx>0?MX.glowC:MX.glowR,sx*0.19,H*0.58,D/2+0.041);
+  }
+  // 侧面(±X):散热格栅 + 提手
+  for(const sx of [-1,1]){
+    b.add(K.box(0.02,0.46,0.58,0.008),MX.dark,sx*(W/2+0.006),H*0.54,0);
+    for(let i=0;i<5;i++)b.add(K.box(0.012,0.032,0.48,0.003),MX.steelD,sx*(W/2+0.020),H*0.38+i*0.068,0);
+    b.add(K.box(0.03,0.055,0.36,0.008),MX.steelD,sx*(W/2+0.026),H*0.84,0);
+    b.add(K.tube([[sx*(W/2+0.03),H*0.84,-0.13],[sx*(W/2+0.075),H*0.86,-0.10],[sx*(W/2+0.075),H*0.86,0.10],[sx*(W/2+0.03),H*0.84,0.13]],0.012,6,10),MX.poly);
+  }
+  // 顶盖铆钉
+  for(const sz of [-1,1])for(const rx of [-0.47,-0.16,0.16,0.47])b.add(K.cyl(0.012,0.012,8,0.003),MX.steel,rx,H+0.026,sz*0.405);
+}
 // 道具库(22_props.js)缺席时全部退回静态合批
 const HAS_PROPS=typeof propDrum==='function';
 if(HAS_PROPS){
@@ -6888,6 +6982,7 @@ if(HAS_PROPS){
   brkDef('box',{fn:propCargoBox,mass:38,r:0.62,h:0.72,hw:0.53,hd:0.43,hp:95,breakable:true,minImp:1.1});
   brkDef('table',{fn:propTable,mass:16,r:0.66,h:0.78,hw:0.66,hd:0.41,minImp:0.7});
   brkDef('crate',{fn:b=>brkCrateGeo(b,1.2),mass:42,r:0.85,h:1.2,hw:0.6,hd:0.6,hp:130,breakable:true,minImp:1.2});
+  brkDef('scrate',{fn:brkSaberCrateGeo,hp:62,mass:140,r:0.60,h:1.06,hw:0.56,hd:0.47,breakable:true,minImp:2.6,bounce:0.25,fric:4.5});
 }
 // 悬浮车:模板取 24_vehicles.js 的车身 + 共同零件。24_vehicles.js 会覆盖 22_props.js 的 hoverCar,
 // 这里再覆盖一次,把它从"静态合批"改成可破坏实例(24 缺席时保持 22 的静态版本)
@@ -7105,9 +7200,12 @@ function brkDestroy(it){
   const d=it.d;it.alive=false;BRK.stat.broken++;
   if(d.breakable){
     it.gone=true;it.col.off=true;brkHide(it);
+    {const pi=BRK.phys.indexOf(it);if(pi>=0){BRK.phys[pi]=BRK.phys[BRK.phys.length-1];BRK.phys.pop();}}   // 立刻移出物理列表,不再写回矩阵
     spawnDebris(it.p.x,it.p.y,it.p.z,Math.round(16*it.s),0.85*it.s);
     for(let i=0;i<6;i++)emit(PS.smoke,it.p.x+(Math.random()-0.5)*0.6,it.p.y,it.p.z+(Math.random()-0.5)*0.6,(Math.random()-0.5)*2,0.6+Math.random(),(Math.random()-0.5)*2,0.7+Math.random()*0.5,0.5*it.s,0.5,0.47,0.42,0.5,-0.1,2,2.2);
-    AU.thud(it.p,1);return;
+    AU.thud(it.p,1);
+    if(it.saberDrop&&typeof dropSaberPickup==='function')dropSaberPickup(it);   // 隐藏武器箱:掉出光剑
+    return;
   }
   if(d.explosive){
     it.char=true;brkColor(it,0.13,0.12,0.115);
@@ -7158,6 +7256,9 @@ function blast(x,y,z,R,dmg,src){
 
 // ---------- 刚体步进 ----------
 function brkStep(it,dt){
+  // 已碎裂 / 已消失的物体不再步进也不再写回矩阵:击碎前 brkPush 会把箱子唤醒进物理列表,
+  // 若继续 brkWrite,被隐藏的实例会被重新画出来并在地上翻滚
+  if(it.gone||(it.d.breakable&&!it.alive)){it.gone=true;it.asleep=true;it.v.set(0,0,0);it.w.set(0,0,0);it.col.off=true;brkHide(it);return;}
   const d=it.d,S=it.s,p=it.p,v=it.v,w=it.w,q=it.q;
   v.y-=19*dt;
   p.x+=v.x*dt;p.y+=v.y*dt;p.z+=v.z*dt;
@@ -7597,6 +7698,8 @@ function hollowBuilding(x0,x1,z0,z1,H,side,name){
   // 家具靠墙放,不挡楼梯门 / 电梯门
   put('table',0.95,D-1.1,Y0,Math.PI/2);put('box',W-1.1,D-1.3,Y0,0.3);put('bin',W-0.9,D-2.3,Y0,0);
   for(let k=1;k<n;k++){const y=Y0+k*FH;put('box',1.0,1.2,y,rnd()*0.6);put('box',W-1.1,D-1.3,y,rnd()*0.6);put('table',0.95,D*0.5,y,Math.PI/2);}
+  // 隐藏武器箱:每一栋可进入大楼「顶楼数下来第二层」(k=n-2)的房间后侧角落,打坏掉出光剑
+  {const sk=put('scrate',W-0.92,1.08,Y0+(n-2)*FH,0.30);if(sk)sk.saberDrop=true;}
   let p=P(cu0-1.0,D*0.28);PICKUP_DEF.push(['ammo',p[0],p[1],Y0+FH*Math.min(2,n-1)]);
   p=P(W*0.25,D*0.25);PICKUP_DEF.push(['health',p[0],p[1],yR]);
   // ---- 入口标识
@@ -8392,7 +8495,9 @@ let pointerLocked=false,lockFailed=false,vmKick=0,curW=0,dmgFlash=0;
 const _fw=new THREE.Vector3(),_rt=new THREE.Vector3(),_up=new THREE.Vector3(),_tmp=new THREE.Vector3(),_tmp2=new THREE.Vector3(),_dir=new THREE.Vector3(),_tmp3=new THREE.Vector3();
 const WEAPONS=[
   {name:'VK-7 脉冲步枪',short:'VK-7',auto:true,rate:0.095,dmg:24,mag:30,reserve:150,max:240,reload:1.55,spread:0.011,adsSpread:0.0022,bloom:0.0032,maxBloom:0.028,recoil:0.0085,snd:'rifle'},
-  {name:'P-9 电磁手枪',short:'P-9',auto:false,rate:0.16,dmg:36,mag:12,reserve:Infinity,reload:1.1,spread:0.007,adsSpread:0.0018,bloom:0.006,maxBloom:0.03,recoil:0.014,snd:'pistol'}
+  {name:'P-9 电磁手枪',short:'P-9',auto:false,rate:0.16,dmg:36,mag:12,reserve:Infinity,reload:1.1,spread:0.007,adsSpread:0.0018,bloom:0.006,maxBloom:0.03,recoil:0.014,snd:'pistol'},
+  // 隐藏武器:光剑(近战,不消耗弹药;伤害/射速由 33_saber.js 单独管理)
+  {name:'光剑',short:'光剑',melee:true,auto:true,rate:0.45,dmg:85,mag:1,reserve:Infinity,reload:1,spread:0.012,adsSpread:0.012,bloom:0,maxBloom:0,recoil:0,snd:'saber'}
 ];
 const WS=WEAPONS.map(w=>({mag:w.mag,reserve:w.reserve,cool:0,reload:0,bloom:0}));
 
@@ -8404,9 +8509,10 @@ function updateLockHint(){$('lockhint').classList.toggle('hidden',!(G.state==='p
 function onKey(c){
   if(G.state!=='playing')return;
   if(c==='KeyR')startReload();
-  else if(c==='KeyQ')switchWeapon(1-curW);
+  else if(c==='KeyQ')cycleWeapon();
   else if(c==='Digit1')switchWeapon(0);
   else if(c==='Digit2')switchWeapon(1);
+  else if(c==='Digit3')switchWeapon(2);
   else if(c==='KeyF')emp();
   else if(c==='KeyP'||(c==='Escape'&&!pointerLocked))pauseGame();
 }
@@ -8443,11 +8549,13 @@ function resetPlayer(){
   p.ladder=null;p.mantle=null;p.ladderCool=0;p.viewOff=0;p.ladderHold=false;
   WS[0].mag=WEAPONS[0].mag;WS[0].reserve=WEAPONS[0].reserve;WS[0].reload=0;WS[0].cool=0;WS[0].bloom=0;
   WS[1].mag=WEAPONS[1].mag;WS[1].reload=0;WS[1].cool=0;WS[1].bloom=0;curW=0;
+  WS[2].mag=1;WS[2].reserve=Infinity;WS[2].reload=0;WS[2].cool=0;WS[2].bloom=0;
+  if(typeof saberReset==='function')saberReset();
   mouse.fire=false;mouse.ads=false;mouse.dx=mouse.dy=0;dmgFlash=0;gunVis();
 }
 function updatePlayer(dt){
   const p=player;
-  const sens=0.0021*S.sens*Math.min(1,Math.tan(camera.fov*DEG/2)/Math.tan(S.fov*DEG/2));   // 开镜后按视野收窄比例降低灵敏度
+  const sens=0.0021*clamp(S.sens,0.02,8)*Math.min(1,Math.tan(camera.fov*DEG/2)/Math.tan(S.fov*DEG/2));   // 开镜后按视野收窄比例降低灵敏度
   p.yaw-=mouse.dx*sens;p.pitch=clamp(p.pitch-mouse.dy*sens,-1.5,1.5);mouse.dx=mouse.dy=0;
   p.kick=lerp(p.kick,0,clamp(10*dt,0,1));p.shake=Math.max(0,p.shake-dt*2.2);
   p.crouch=!!(keys.KeyC||keys.ControlLeft);p.h=lerp(p.h,p.crouch?1.1:1.7,clamp(12*dt,0,1));
@@ -8531,11 +8639,21 @@ function updatePlayer(dt){
 }
 
 function switchWeapon(i){
-  if(i===curW)return;WS[curW].reload=0;curW=i;WS[i].cool=0.28;vmKick=0.6;AU.reload();gunVis();
+  if(i<0||i>=WEAPONS.length)return;
+  if(i===2&&!(typeof saber!=='undefined'&&saber.owned))return;     // 光剑要先在隐藏箱子里找到
+  if(i===curW)return;
+  WS[curW].reload=0;const leaving=curW;curW=i;WS[i].cool=0.28;vmKick=0.6;
+  if(leaving===2&&typeof saberOnHolster==='function')saberOnHolster();
+  if(curW===2){if(typeof saberOnEquip==='function')saberOnEquip();}else AU.reload();
+  gunVis();
+}
+function cycleWeapon(){
+  if(typeof saber!=='undefined'&&saber.owned)switchWeapon((curW+1)%3);
+  else switchWeapon(1-curW);
 }
 function startReload(){
   const w=WEAPONS[curW],st=WS[curW];
-  if(st.reload>0||st.mag>=w.mag||st.reserve<=0||player.dead)return;
+  if(w.melee||st.reload>0||st.mag>=w.mag||st.reserve<=0||player.dead)return;
   st.reload=w.reload;AU.reload();
 }
 function updateWeapons(dt){
@@ -8545,13 +8663,22 @@ function updateWeapons(dt){
     st.reload-=dt;
     if(st.reload<=0){st.reload=0;const take=Math.min(w.mag-st.mag,st.reserve);st.mag+=take;if(st.reserve!==Infinity)st.reserve-=take;}
   }
-  player.adsT=lerp(player.adsT,(mouse.ads||TBTN.ads)&&st.reload<=0&&!player.sprint&&!player.dead?1:0,clamp(14*dt,0,1));
+  // 光剑:右键(或触屏瞄准键)按下沿 → 循环长度档位 1.5 m → 3 m → 5 m → 1.5 m
+  if(curW===2&&typeof saber!=='undefined'){
+    const adsNow=!!(mouse.ads||TBTN.ads);
+    if(adsNow&&!saber.adsHeld&&typeof saberCycleLen==='function')saberCycleLen();
+    saber.adsHeld=adsNow;
+  }
+  const wantAds=curW===2?false:((mouse.ads||TBTN.ads)&&st.reload<=0&&!player.sprint&&!player.dead);
+  player.adsT=lerp(player.adsT,wantAds?1:0,clamp(14*dt,0,1));
+  if(typeof saberFrame==='function')saberFrame(dt);
   if(mouse.fire&&(w.auto||!player.fireHeld))tryFire();
   player.fireHeld=mouse.fire;
   if(player.emp<1)player.emp=Math.min(1,player.emp+dt/26);
 }
 function tryFire(){
   const w=WEAPONS[curW],st=WS[curW];
+  if(w.melee){if(curW===2&&typeof saberAttack==='function')saberAttack();return;}
   if(st.reload>0||st.cool>0||player.sprint||player.dead)return;
   if(st.mag<=0){if(G.time-player.dryT>0.35){AU.dry();player.dryT=G.time;}startReload();return;}
   st.mag--;st.cool=w.rate;
@@ -8706,21 +8833,26 @@ function emp(){
 
 // ---------- 补给 ----------
 function collect(p){
+  if(p.type==='saber'){
+    if(typeof saberCollect==='function')saberCollect();
+    return true;
+  }
   if(p.type==='ammo'){const st=WS[0];if(st.reserve>=WEAPONS[0].max)return false;st.reserve=Math.min(WEAPONS[0].max,st.reserve+45);hint('+45 步枪弹药');}
   else{if(player.hp>=player.maxHp)return false;player.hp=Math.min(player.maxHp,player.hp+35);hint('+35 生命');}
   AU.pickup();return true;
 }
 function mkPickupMesh(type){
+  if(type==='saber'&&typeof mkSaberPickupMesh==='function')return mkSaberPickupMesh();
   const g=new THREE.Group(),col=type==='ammo'?M.hot.yellow:M.hot.green;
   const a=new THREE.Mesh(GEO.box,M.white);a.scale.set(0.56,0.36,0.38);a.castShadow=true;g.add(a);
   const b=new THREE.Mesh(GEO.box,col);b.scale.set(0.58,0.1,0.4);g.add(b);
   const c=new THREE.Mesh(GEO.box,col);c.scale.set(0.12,0.38,0.4);g.add(c);
   return g;
 }
-function dropPickup(type,pos){
+function dropPickup(type,pos,life){
   const base=groundAt(pos.x,pos.z,0.3,pos.y+0.6),g=mkPickupMesh(type);
   g.position.set(pos.x,base+0.6,pos.z);scene.add(g);
-  pickups.push({type,pos:new THREE.Vector3(pos.x,base+0.6,pos.z),group:g,active:true,base,fixed:false,life:40});
+  pickups.push({type,pos:new THREE.Vector3(pos.x,base+0.6,pos.z),group:g,active:true,base,fixed:false,life:life===undefined?40:life});
 }
 function updPickups(dt){
   for(const p of pickups){
@@ -9446,7 +9578,7 @@ function foreUpdate(rig){
   _am.copy(rig.group.matrix).multiply(rig.body.matrix).invert();
   const camL=_av4.set(0,0,0).applyMatrix4(_am);
   const set=(hand,side)=>{
-    const f=hand.fore;
+    const f=hand&&hand.fore;
     if(!f)return;
     const q=hand.grp.quaternion,off=hand.grp.position;
     const w=_av1.copy(hand.wrist).applyQuaternion(q).add(off);
@@ -9459,7 +9591,7 @@ function foreUpdate(rig){
     const X=new THREE.Vector3().crossVectors(d,_hv2).normalize();
     f.grp.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,d,_hv2));
   };
-  set(rig.hands.R,'R');set(rig.hands.L,'L');
+  if(rig.hands.R)set(rig.hands.R,'R');if(rig.hands.L)set(rig.hands.L,'L');
 }
 
 // ===================================================================
@@ -9646,6 +9778,7 @@ function updShells(dt){
 // 姿势(纯函数):游戏内与摄影室共用
 // ===================================================================
 function applyPose(rig,p,dt){
+  if(rig.kind==='saber'){if(typeof saberPose==='function')saberPose(rig,p,dt);return;}   // 光剑:姿态 / 长度 / 挥砍全部由 33_saber.js 驱动
   const rec=rig.rec;
   const k=210,c=26;
   rec.zv+=(-k*rec.z-c*rec.zv)*dt;rec.z+=rec.zv*dt;
@@ -9746,6 +9879,7 @@ function initWeapons(){
   const rifle=buildRifle(),pistol=buildPistol();
   mkFlash(rifle,'rifle');mkFlash(pistol,'pistol');
   GUNS.push(rifle);GUNS.push(pistol);
+  if(typeof buildSaber==='function')GUNS.push(buildSaber());   // GUNS[2] = 光剑(33_saber.js)
   for(const gun of GUNS){
     gun.group.visible=false;
     gun.group.traverse(o=>{o.layers.set(1);o.frustumCulled=false;if(o.isMesh)o.castShadow=false;});
@@ -9798,6 +9932,8 @@ function updateViewModel(dt){
   const sc=clamp((ads-0.35)/0.4,0,1),scEl=$('scope');
   if(sc!==SCOPE_A){SCOPE_A=sc;scEl.style.display=sc>0?'block':'none';scEl.style.opacity=sc.toFixed(2);}
   g.visible=ads<0.62;
+  // 光剑:出刀判定用当前帧姿态下的刀身世界线段(放在所有位姿偏移之后,保证刀刃位置与画面一致)
+  if(rig.kind==='saber'&&typeof saberStrike==='function')saberStrike(rig);
   // 开镜放大:步枪 3.8 倍(FOV×0.30),手枪 1.9 倍(FOV×0.55)
   const fov=lerp(S.fov+(spr?5:0),S.fov*(rig.kind==='pistol'?0.55:0.30),ads);
   if(Math.abs(camera.fov-fov)>0.02){camera.fov=lerp(camera.fov,fov,clamp(14*dt,0,1));camera.updateProjectionMatrix();updScale();}
@@ -9911,6 +10047,434 @@ studioReg('fp_rifle',function(opt){
 });
 studioReg('fp_pistol',function(opt){
   const rig=buildPistol();mkFlash(rig,'pistol');
+  rig.group.traverse(o=>{o.layers.set(1);o.frustumCulled=false;if(o.isMesh)o.castShadow=false;});
+  return studioRig(rig,opt);
+});
+
+// ===== 33_saber.js : 隐藏武器「光剑」 =====
+// 1) 获取:五栋可进入大楼「顶楼数下来第二层」的房间里各有一只军用金属箱(27_break.js 的 scrate),
+//    打坏后掉出光剑拾取物;拾取后按 3(或 Q 循环)装备。
+// 2) 造型:剑柄(12_kit.js 程序化建模)+ 三层同轴刀身(白核 / 亮蓝中层 / 外层蓝晕,加法混合吃辉光)。
+// 3) 长度:默认 1.5 m;右键(或触屏瞄准键)循环 1.5 m → 3 m → 5 m → 1.5 m;换挡时刀身平滑伸缩、嗡鸣变调。
+// 4) 劈砍:左键触发五套招式轮换(斜劈 / 右横斩 / 上撩 / 左横斩 / 突刺),出刀窗口内按「刀身世界线段」
+//    每帧做命中判定:世界碰撞盒 / 可破坏物(含玻璃、金属箱、悬浮车)/ 敌人。
+// 5) 能量:原始 100 单位。1.5 m 待机与空挥不耗能;命中任何东西扣一次挥砍能耗;3 m / 5 m 档位持续耗能。
+//    耗尽后刀身熄灭,需要到任意一辆完好的悬浮车旁按住 E 接汽车电池充能(20 单位/秒)。
+// 6) 与 32_weapons.js 的接线:applyPose → saberPose;updateViewModel 末尾 → saberStrike;
+//    initWeapons → buildSaber();GUNS[2] 即光剑 rig。
+const SABER_MAX=100;
+const SABER_CHARGE_RATE=20;          // 汽车电池充能速度(单位/秒)
+const SABER_RELIGHT=10;              // 充能到该值以上重新点亮刀身
+const SABER_LEN=[1.5,3,5];
+const SABER_LABEL=['1.5 m','3 m','5 m'];
+const SABER_THICK=[1.0,1.24,1.55];
+const SABER_DRAIN=[0,1.2,2.5];       // 待机每秒耗能(1.5 m 不耗)
+const SABER_HIT_COST=[2.0,2.8,3.6];  // 每次命中扣能
+const SABER_DMG=[65,80,95];          // 每刀基础伤害(1.5 m / 3 m / 5 m)
+const SABER_R=[0.0135,0.026,0.047];  // 白核 / 中层 / 外晕 半径
+const saber={owned:false,energy:SABER_MAX,max:SABER_MAX,gear:0,on:false,lenDisp:0,swing:null,next:0,adsHeld:false,charging:false,chargeCar:null,lowT:0,lastDry:-9,chTick:0,hitT:0};
+const SABER_COL={core:hdr(0xeaf8ff,5.0),coreLow:hdr(0xffd0b0,3.1),mid:hdr(0x66ccff,2.4),out:hdr(0x2f8cff,1.3)};
+
+// ---------- 待机姿态(相机空间:rig.group 的位置 + 欧拉角 YXZ;单位米) ----------
+// 档位越长,剑身越竖、越向左上伸出屏幕 —— 第一人称下一眼就能看出长度差异
+const SABER_IDLE=[
+  {x:0.265,y:-0.255,z:-0.420,rx:0.40,ry:0.56,rz:-0.26},
+  {x:0.285,y:-0.275,z:-0.430,rx:0.52,ry:0.46,rz:-0.30},
+  {x:0.305,y:-0.295,z:-0.440,rx:0.64,ry:0.38,rz:-0.34}
+];
+// ---------- 五套挥砍招式 ----------
+// keys:[[t,dx,dy,dz,drx,dry,drz],...] 为相对待机姿态的偏移(三次平滑插值);hit0~hit1 为出刀判定窗口
+// 招式设计:起手把刀拉到一侧,出刀窗口内刀身扫过「屏幕中央正前方」(rx≈0、ry≈0.15~0.2),
+// 保证对着准心前的目标劈就能砍中;收刀回到待机位
+const SABER_SWINGS=[
+  {name:'diag',dur:0.62,hit0:0.24,hit1:0.58,dmg:1.00,keys:[
+    [0,0,0,0,0,0,0],
+    [0.18, 0.10, 0.12, 0.04,  0.30,-0.50,-0.30],
+    [0.34,-0.02, 0.03,-0.10, -0.42,-0.36, 0.10],
+    [0.60,-0.20,-0.16,-0.10, -0.55, 0.75, 0.45],
+    [1,0,0,0,0,0,0]
+  ]},
+  {name:'slashR',dur:0.56,hit0:0.22,hit1:0.56,dmg:1.00,keys:[
+    [0,0,0,0,0,0,0],
+    [0.16, 0.14, 0.04, 0.05,  0.05,-0.85,-0.32],
+    [0.34, 0.03, 0.02,-0.08, -0.38,-0.34,-0.04],
+    [0.54,-0.18,-0.02,-0.08, -0.30, 0.70, 0.26],
+    [1,0,0,0,0,0,0]
+  ]},
+  {name:'rising',dur:0.60,hit0:0.22,hit1:0.56,dmg:1.00,keys:[
+    [0,0,0,0,0,0,0],
+    [0.16,-0.06,-0.12, 0.04, -0.55,-0.20, 0.24],
+    [0.34,-0.02, 0.02,-0.09, -0.40,-0.34, 0.04],
+    [0.56, 0.10, 0.10,-0.08,  0.42,-0.55,-0.28],
+    [1,0,0,0,0,0,0]
+  ]},
+  {name:'slashL',dur:0.56,hit0:0.22,hit1:0.56,dmg:1.00,keys:[
+    [0,0,0,0,0,0,0],
+    [0.16,-0.08, 0.04, 0.04, -0.10, 0.62, 0.34],
+    [0.34, 0.00, 0.02,-0.08, -0.36,-0.36,-0.02],
+    [0.56, 0.15,-0.04,-0.08, -0.28,-0.82,-0.32],
+    [1,0,0,0,0,0,0]
+  ]},
+  {name:'thrust',dur:0.62,hit0:0.28,hit1:0.54,dmg:1.25,keys:[
+    [0,0,0,0,0,0,0],
+    [0.18, 0.02, 0.04, 0.13, -0.05,-0.30, 0.10],
+    [0.32,-0.05, 0.06,-0.24, -0.50,-0.42, 0.02],
+    [0.50,-0.05, 0.06,-0.28, -0.50,-0.42, 0.02],
+    [0.66,-0.03, 0.03,-0.10, -0.22,-0.16, 0.02],
+    [1,0,0,0,0,0,0]
+  ]}
+];
+const SABER_PAD=0.18;   // 刀身横扫时的命中宽容半径(米):刀芒很宽,判定相应放宽,手感更跟手
+const _sA=new THREE.Vector3(),_sB=new THREE.Vector3(),_sD=new THREE.Vector3(),_sP=new THREE.Vector3(),_sQ=new THREE.Quaternion();
+
+// ---------- 刀身几何:单位圆柱沿 -Z(缩放 x/y = 半径, z = 长度) ----------
+function saberBladeGeo(seg){
+  const g=new THREE.CylinderGeometry(1,1,1,seg||18,1,false);
+  g.rotateX(-Math.PI/2);g.translate(0,0,-0.5);
+  return g;
+}
+
+// ---------- 光剑 rig(剑柄 + 刀身 + 右手握持 + 前臂) ----------
+function buildSaber(){
+  wmats();
+  const rig=newRig('saber');
+  rig.group.rotation.order='YXZ';
+  const P=rig.parts,B=rig.body;
+  const kb=new KB();
+  // 剑柄沿 Z:尾端 +0.11 → 发射口 -0.207(总长约 0.32 m)
+  kb.add(cylZ(0.030,0.032,16,0.006),GM.steeld,0,0,0.092);               // 尾盖
+  kb.add(K.torus(0.021,0.004,6,18),GM.steel,0,0,0.110);                 // 尾环
+  kb.add(K.torus(0.022,0.0035,6,18),GM.accent,0,0,0.074);               // 识别环(橙)
+  kb.add(cylZ(0.0255,0.112,18,0.004),GM.grip,0,0,0.012);                // 握把
+  for(let i=0;i<7;i++)kb.add(cylZ(0.0275,0.008,18,0.002),GM.dark,0,0,0.060-i*0.0145);   // 防滑胶圈
+  kb.add(cylZ(0.0295,0.056,18,0.005),GM.body,0,0,-0.074);               // 控制段
+  kb.add(cylZ(0.0315,0.008,18,0.002),GM.steeld,0,0,-0.046);
+  kb.add(cylZ(0.0315,0.008,18,0.002),GM.steeld,0,0,-0.102);
+  // 激活按钮(朝上)+ 电量灯条(侧面)
+  kb.add(K.box(0.014,0.010,0.032,0.003),GM.steel,0,0.030,-0.074);
+  kb.add(K.box(0.008,0.006,0.022,0.0015),GM.glowC,0,0.0365,-0.074);
+  kb.add(K.box(0.005,0.009,0.028,0.002),GM.glowC,0.031,-0.002,-0.074);
+  kb.add(K.box(0.005,0.009,0.010,0.002),GM.glowR,0.031,-0.002,-0.056);
+  // 散热环 + 发射器护罩
+  kb.add(cylZ(0.0305,0.010,18,0.002),GM.steeld,0,0,-0.114);
+  kb.add(cylZ(0.0315,0.010,18,0.002),GM.steel,0,0,-0.128);
+  kb.add(cylZ(0.0325,0.058,18,0.006),GM.steeld,0,0,-0.160);
+  kb.add(K.torus(0.030,0.0065,6,20),GM.steel,0,0,-0.186);
+  kb.add(K.torus(0.024,0.0045,6,18),GM.dark,0,0,-0.194);
+  kb.add(K.torus(0.0175,0.0040,6,16),GM.glowC,0,0,-0.200);
+  // 发射爪 ×3
+  for(let i=0;i<3;i++){
+    const a=i/3*TAU+Math.PI/2;
+    kb.add(K.box(0.010,0.024,0.040,0.003),GM.steel,Math.cos(a)*0.031,Math.sin(a)*0.031,-0.182,0,0,a-Math.PI/2);
+  }
+  kb.add(cylZ(0.020,0.014,16,0.004),GM.dark,0,0,-0.201);                // 发射口内圈
+  bake(B,kb);
+  // ---- 刀身(三层同轴) ----
+  const blade=new THREE.Group();B.add(blade);
+  blade.position.set(0,0,-0.207);
+  const bg=saberBladeGeo(18);
+  const coreMat=new THREE.MeshBasicMaterial({color:SABER_COL.core.clone()});
+  const midMat=new THREE.MeshBasicMaterial({color:SABER_COL.mid.clone(),transparent:true,opacity:0.60,blending:THREE.AdditiveBlending,depthWrite:false});
+  const outMat=new THREE.MeshBasicMaterial({color:SABER_COL.out.clone(),transparent:true,opacity:0.28,blending:THREE.AdditiveBlending,depthWrite:false});
+  const core=new THREE.Mesh(bg,coreMat),mid=new THREE.Mesh(bg,midMat),out=new THREE.Mesh(bg,outMat);
+  mid.renderOrder=1;out.renderOrder=2;
+  blade.add(core);blade.add(mid);blade.add(out);
+  P.blade=blade;P.bladeCore=core;P.bladeMid=mid;P.bladeOut=out;P.bladeMats=[coreMat,midMat,outMat];
+  const em=new THREE.Object3D();em.position.set(0,0,-0.207);B.add(em);P.emitter=em;
+  // ---- 右手握持(手套 + 护甲片,包住握把) ----
+  const RH=new THREE.Group();B.add(RH);
+  const rhf=new KB(),rhp=new KB();
+  let rw;
+  {
+    const A=new THREE.Vector3(0,0,1);                         // 握持轴:从食指到小指(+Z 尾端方向)
+    const n=new THREE.Vector3(0.80,-0.20,-0.30).normalize();  // 指根径向(手背侧)
+    const C=new THREE.Vector3(0,0,-0.004);
+    const arm=new THREE.Vector3(0.38,-0.90,0.14).normalize();
+    rw=handGeo(rhf,rhp,{C,A,n,p:new THREE.Vector3(-0.80,0.20,0.30),right:true,R:0.034,h0:-0.030,
+      pu:new THREE.Vector3(0.26,-0.56,0.79).normalize(),palmR:0.041,
+      spread:0.22,curlMax:2.35,w:0.021,t:0.020,palm:{w:0.086,h:0.074,d:0.028},arm});
+  }
+  bake(RH,rhf,'hand');bake(RH,rhp,'hand');
+  rig.hands.R={grp:RH,wrist:rw.wrist.clone(),dir:rw.arm.clone()};
+  rig.hands.R.fore=mkForearm(0.058,0.053,0.22);
+  rig.body.add(rig.hands.R.fore.grp);
+  foreUpdate(rig);
+  return rig;
+}
+
+// ---------- 光剑拾取物(掉在地上的剑柄 + 一小截光刃) ----------
+function mkSaberPickupMesh(){
+  wmats();
+  const g=new THREE.Group(),inner=new THREE.Group();
+  inner.rotation.x=0.55;inner.rotation.z=-0.25;g.add(inner);
+  const kb=new KB();
+  kb.add(cylZ(0.030,0.26,14,0.006),GM.steel,0,0,0.02);
+  kb.add(cylZ(0.027,0.10,14,0.004),GM.grip,0,0,0.03);
+  kb.add(cylZ(0.034,0.034,14,0.005),GM.steeld,0,0.0,-0.115);
+  kb.add(K.torus(0.027,0.005,6,16),GM.glowC,0,0,-0.135);
+  for(const {geo,mat} of kb.bake()){const m=new THREE.Mesh(geo,mat);m.castShadow=false;m.receiveShadow=false;m.frustumCulled=false;inner.add(m);}
+  const bg=saberBladeGeo(14),bx=0.46;
+  const mats=[
+    new THREE.MeshBasicMaterial({color:SABER_COL.core.clone()}),
+    new THREE.MeshBasicMaterial({color:SABER_COL.mid.clone(),transparent:true,opacity:0.6,blending:THREE.AdditiveBlending,depthWrite:false}),
+    new THREE.MeshBasicMaterial({color:SABER_COL.out.clone(),transparent:true,opacity:0.32,blending:THREE.AdditiveBlending,depthWrite:false})
+  ];
+  const rs=[0.014,0.028,0.050];
+  for(let i=0;i<3;i++){
+    const m=new THREE.Mesh(bg,mats[i]);m.position.z=-0.135;m.scale.set(rs[i],rs[i],bx);m.frustumCulled=false;inner.add(m);
+  }
+  return g;
+}
+function dropSaberPickup(it){
+  dropPickup('saber',{x:it.p.x,y:it.p.y,z:it.p.z},1e9);
+  sparks(it.p.x,it.p.y+0.2,it.p.z,0,1,0,22,4.5,0x9fe8ff);
+  flashLight(_sP.set(it.p.x,it.p.y+0.5,it.p.z),0x5fc8ff,3.0,10);
+}
+
+// ---------- 状态流转 ----------
+function saberReset(){
+  const s=saber;
+  s.owned=false;s.energy=SABER_MAX;s.gear=0;s.on=false;s.lenDisp=0;s.swing=null;s.next=0;
+  s.adsHeld=false;s.charging=false;s.chargeCar=null;s.lowT=0;s.lastDry=-9;s.chTick=0;s.hitT=0;
+  AU.saberHum(false);
+}
+function saberOnEquip(){
+  const s=saber;
+  s.adsHeld=!!(mouse.ads||TBTN.ads);s.swing=null;
+  if(s.energy>0.05){s.on=true;s.lenDisp=Math.min(s.lenDisp,0.12);AU.saberExtend(s.gear);}   // 只要还有能量就能点亮;劈砍/变长耗到 0 才熄灭
+  else{s.on=false;hint('光剑能量耗尽 · 到悬浮车旁按住 E 充电');}
+}
+function saberOnHolster(){
+  const s=saber;s.swing=null;s.on=false;s.charging=false;AU.saberHum(false);
+}
+function saberDeplete(){
+  const s=saber;if(!s.on&&s.energy>0)return;
+  s.on=false;s.energy=0;s.swing=null;
+  AU.saberOff();hint('光剑能量耗尽 · 到悬浮车旁按住 E 充电');vmKick=0.5;
+}
+function saberCollect(){
+  const s=saber;
+  if(!s.owned){
+    s.owned=true;s.energy=SABER_MAX;s.gear=0;s.on=false;s.lenDisp=0;s.swing=null;s.next=0;s.lowT=0;
+    AU.pickup();
+    if(curW!==2)switchWeapon(2);
+    else{s.on=true;s.lenDisp=0.12;AU.saberOn();}
+    banner('隐藏武器 · 光剑','按 3 装备 · 左键劈砍 · 右键调节长度 1.5 / 3 / 5 m · 能量耗尽时到悬浮车旁按住 E 充电',5.2);
+    hint('获得光剑!按 3 或 Q 切换装备');
+  }else{
+    s.energy=SABER_MAX;
+    if(!s.on&&curW===2){s.on=true;s.lenDisp=Math.min(s.lenDisp,0.12);AU.saberExtend(s.gear);}
+    hint('光剑能量已充满');AU.pickup();
+  }
+}
+function saberCycleLen(){
+  const s=saber;if(!s.owned||player.dead)return;
+  s.gear=(s.gear+1)%3;
+  if(s.on){AU.saberExtend(s.gear);vmKick=0.3;}
+}
+function saberAttack(){
+  const s=saber;
+  if(!s.owned||player.dead)return;
+  if(!s.on){
+    if(G.time-s.lastDry>0.6){s.lastDry=G.time;AU.dry();hint('光剑能量耗尽 · 到悬浮车旁按住 E 充电');}
+    return;
+  }
+  if(s.swing)return;
+  const i=s.next++%SABER_SWINGS.length;
+  s.swing={i,t:0,dur:SABER_SWINGS[i].dur,hitE:new Set(),hitO:new Set(),charged:false,hits:0};
+  AU.saberSwing(i);
+  vmKick=0.32;player.shake=Math.max(player.shake,0.05);G.combat=Math.max(G.combat,2);
+}
+// 每帧(由 updateWeapons 调用):推进招式 / 档位耗能 / 低电量提示
+function saberFrame(dt){
+  const s=saber;
+  if(s.swing){s.swing.t+=dt/s.swing.dur;if(s.swing.t>=1)s.swing=null;}
+  if(s.hitT>0)s.hitT-=dt;
+  if(curW===2&&s.owned&&s.on&&!player.dead){
+    const dr=SABER_DRAIN[s.gear];
+    if(dr>0){s.energy-=dr*dt;if(s.energy<=0)saberDeplete();}
+    if(s.energy>0&&s.energy<15){s.lowT-=dt;if(s.lowT<=0){s.lowT=16;hint('光剑能量偏低 · 到悬浮车旁按住 E 充电');}}
+  }
+}
+
+// ---------- 命中判定 ----------
+// 刀身(线段 A→A+dir*L)与球体:返回沿刀身方向的首次接触距离 t,未命中返回 -1
+function saberPartHit(a,dir,maxT,cx,cy,cz,r){
+  const px=cx-a.x,py=cy-a.y,pz=cz-a.z;
+  const t0=px*dir.x+py*dir.y+pz*dir.z;
+  let t=t0;if(t<0)t=0;else if(t>maxT)t=maxT;
+  const dx=a.x+dir.x*t-cx,dy=a.y+dir.y*t-cy,dz=a.z+dir.z*t-cz,d2=dx*dx+dy*dy+dz*dz;
+  if(d2>r*r)return -1;
+  if(t===t0){const h=Math.sqrt(Math.max(0,r*r-d2));return Math.max(0,t-h);}
+  return t;
+}
+function saberEnemyHit(e,a,dir,maxT){
+  if(e.kind==='drone'){
+    const t=saberPartHit(a,dir,maxT,e.pos.x,e.pos.y,e.pos.z,0.78+SABER_PAD);
+    return t>=0?{t,zone:'body',pt:new THREE.Vector3(a.x+dir.x*t,a.y+dir.y*t,a.z+dir.z*t)}:null;
+  }
+  const fx=Math.sin(e.yaw),fz=Math.cos(e.yaw),x=e.pos.x,y=e.pos.y,z=e.pos.z;
+  let best=null;
+  const tryP=(cx,cy,cz,r,zone)=>{const t=saberPartHit(a,dir,maxT,cx,cy,cz,r+SABER_PAD);if(t>=0&&(!best||t<best.t))best={t,zone};};
+  tryP(x,y+0.82,z,0.70,'body');
+  tryP(x+fx*0.8,y+0.98,z+fz*0.8,0.36,'head');
+  tryP(x+fx*0.62,y+0.80,z+fz*0.62,0.34,'core');
+  if(!best)return null;
+  best.pt=new THREE.Vector3(a.x+dir.x*best.t,a.y+dir.y*best.t,a.z+dir.z*best.t);
+  return best;
+}
+// 由 updateViewModel 在摆好当前帧姿态后调用
+function saberStrike(rig){
+  const s=saber,sw=s.swing;
+  if(!sw||!s.on||G.state!=='playing')return;
+  const K=SABER_SWINGS[sw.i];
+  if(sw.t<K.hit0||sw.t>K.hit1)return;
+  rig.group.updateMatrixWorld(true);
+  const em=rig.parts.emitter;
+  const a=_sA.setFromMatrixPosition(em.matrixWorld);
+  em.getWorldQuaternion(_sQ);
+  const dir=_sD.set(0,0,-1).applyQuaternion(_sQ).normalize();
+  const L=Math.max(0.4,s.lenDisp);
+  const wh=rayWorld(a,dir,L);
+  const wt=wh?wh.t:L,wb=wh?wh.box:null;
+  const hitPt=_sP.copy(a).addScaledVector(dir,wt);
+  const dmg=SABER_DMG[s.gear]*(K.dmg||1);
+  let touched=false,didHit=false;
+  // 1) 世界 / 可破坏物 / 玻璃
+  if(wb){
+    if(wb.brk){
+      const it=wb.brk;
+      if(!sw.hitO.has(it)&&it.alive!==false){
+        if(it.kind==='glass'){
+          sw.hitO.add(it);touched=true;
+          if(it.alive){shatterGlass(it,-dir.x,-dir.y,-dir.z);didHit=true;hitMarker('hit',false);}
+        }else if(!it.gone){
+          sw.hitO.add(it);touched=true;
+          if(brkHit(it,dmg,hitPt,dir)){didHit=true;hitMarker(it.alive?'hit':'kill',!it.alive);}
+        }
+      }
+    }else if(!sw.hitO.has(wb)){
+      sw.hitO.add(wb);touched=true;
+      sparks(hitPt.x,hitPt.y,hitPt.z,-dir.x,-dir.y,-dir.z,12,4.6,0x9fe8ff);
+      AU.saberClash(hitPt);
+    }
+  }
+  // 2) 敌人(挡在墙后的打不到)
+  const eMax=Math.min(L,wt+0.04);
+  for(const e of ENEMIES){
+    if(!e.alive||sw.hitE.has(e))continue;
+    const h=saberEnemyHit(e,a,dir,eMax);
+    if(!h)continue;
+    sw.hitE.add(e);touched=true;didHit=true;
+    const res=e.damage(e,dmg,h.zone,h.pt);
+    hitMarker(res,!e.alive);
+    sparks(h.pt.x,h.pt.y,h.pt.z,-dir.x,-dir.y,-dir.z,16,5.5,0xbfe8ff);
+    G.combat=Math.max(G.combat,3);alertNoise(player.pos,24);
+  }
+  // 3) 一刀最多扣一次命中能耗
+  if(touched&&!sw.charged){
+    sw.charged=true;
+    s.energy=Math.max(0,s.energy-SABER_HIT_COST[s.gear]);
+    if(s.energy<=0)saberDeplete();
+  }
+  if(didHit){
+    sw.hits++;
+    if(sw.hits<=3)AU.saberHit();   // 一刀多目标时限制叠音
+    s.hitT=0.12;
+  }
+}
+
+// ---------- 姿态 / 刀身动画(applyPose 的光剑分支;游戏与摄影室共用) ----------
+function saberPose(rig,p,dt){
+  const s=saber,P=rig.parts;
+  const gi=clamp(s.gear|0,0,2),I=SABER_IDLE[gi];
+  let x=I.x,y=I.y,z=I.z,rx=I.rx,ry=I.ry,rz=I.rz;
+  // 冲刺:压低剑身
+  const spr=p&&p.sprint||0;
+  x+=spr*0.04;y-=spr*0.06;z+=spr*0.02;rx+=spr*0.14;ry+=spr*0.24;rz+=spr*0.10;
+  // 挥砍关键帧
+  const sw=s.swing;
+  if(sw){
+    const ks=SABER_SWINGS[sw.i].keys,u=clamp(sw.t,0,1);
+    let a=ks[0],b=ks[ks.length-1];
+    for(let i=0;i<ks.length-1;i++){if(u>=ks[i][0]&&u<=ks[i+1][0]){a=ks[i];b=ks[i+1];break;}}
+    const span=Math.max(1e-5,b[0]-a[0]),k=clamp((u-a[0])/span,0,1),e=k*k*(3-2*k);
+    x+=lerp(a[1],b[1],e);y+=lerp(a[2],b[2],e);z+=lerp(a[3],b[3],e);
+    rx+=lerp(a[4],b[4],e);ry+=lerp(a[5],b[5],e);rz+=lerp(a[6],b[6],e);
+  }
+  // 待机呼吸摆动
+  const t=WCLK;
+  y+=Math.sin(t*1.7)*0.006;x+=Math.sin(t*0.9+1.1)*0.005;
+  rx+=Math.sin(t*1.3+0.4)*0.012;rz+=Math.sin(t*1.1)*0.010;
+  rig.group.position.set(x,y,z);
+  rig.group.rotation.set(rx,ry,rz);
+  // 刀身长度:点亮时伸到档位长度,熄灭时收刀
+  const target=(s.on&&s.owned)?SABER_LEN[gi]:0;
+  s.lenDisp+=(target-s.lenDisp)*clamp((target>s.lenDisp?10:16)*dt,0,1);
+  if(Math.abs(s.lenDisp-target)<0.004)s.lenDisp=target;
+  const L=s.lenDisp,vis=L>0.02;
+  P.blade.visible=vis;
+  if(P.bladeCore&&vis){
+    const low=s.energy<15&&s.on;
+    const fl=(low?0.55+0.45*Math.sin(t*26):1)*(s.charging?1+0.12*Math.sin(t*22):1);
+    const grow=0.65+0.35*Math.min(1,L/0.6);                 // 伸缩时刀身也略微变粗
+    const th=SABER_THICK[gi]*grow;
+    const fk=1+Math.sin(t*47)*0.02+Math.sin(t*31+1)*0.015;  // 细微摇曳
+    P.bladeCore.scale.set(SABER_R[0]*th*fk,SABER_R[0]*th*fk,L);
+    P.bladeMid.scale.set(SABER_R[1]*th*fk,SABER_R[1]*th*fk,L);
+    P.bladeOut.scale.set(SABER_R[2]*th*fk,SABER_R[2]*th*fk,L);
+    P.bladeCore.material.color.copy(low?SABER_COL.coreLow:SABER_COL.core);
+    P.bladeMid.material.opacity=0.60*fl;
+    P.bladeOut.material.opacity=0.28*fl;
+  }
+  foreUpdate(rig);
+  // 嗡鸣:仅游戏内装备光剑时响;档位越高 / 挥砍中音调越高
+  const want=(typeof G!=='undefined'&&G.state==='playing'&&curW===2&&s.owned&&s.on&&!player.dead);
+  AU.saberHum(want);
+  if(want){
+    const pk=[1.0,1.28,1.55][gi]+(sw?0.36*Math.sin(clamp((sw.t-0.15)/0.55,0,1)*Math.PI):0)+(s.charging?0.16*Math.sin(t*17):0);
+    AU.saberHumPitch(pk);
+  }
+}
+
+// ---------- 汽车电池充能(每帧,updInteract 之后调用) ----------
+function updSaberCharge(dt){
+  const s=saber;
+  s.charging=false;s.chargeCar=null;
+  if(!s.owned||G.state!=='playing'||player.dead)return;
+  let best=null,bd=3.6*3.6;
+  for(const it of BRK.items){
+    if(!it.alive||it.gone)continue;
+    const k=it.kind;
+    if(k.length<3||k.charCodeAt(0)!==99||k.charCodeAt(1)!==97||k.charCodeAt(2)!==114)continue;   // 'car*'
+    const dx=it.p.x-player.pos.x,dz=it.p.z-player.pos.z,d2=dx*dx+dz*dz;
+    if(d2<bd&&Math.abs(it.p.y-(player.pos.y+0.9))<2.8){bd=d2;best=it;}
+  }
+  if(!best)return;
+  s.chargeCar=best;
+  if(!$('prompt').classList.contains('hidden'))return;          // 中继 / 电梯的提示优先
+  if(s.energy>=SABER_MAX)return;
+  const eKey=!!keys.KeyE;
+  if(eKey){
+    const before=s.energy;
+    s.energy=Math.min(SABER_MAX,s.energy+SABER_CHARGE_RATE*dt);
+    if(s.energy>SABER_MAX-1e-4)s.energy=SABER_MAX;   // 消除逐帧累加的浮点尾差,避免停在 99.999… 不触发"充满"
+    s.charging=true;
+    if(Math.random()<dt*26){const bx=best.p.x+(Math.random()-0.5)*1.1,bz=best.p.z+(Math.random()-0.5)*0.9;sparks(bx,1.05,bz,0,0.9,0,2,2.4,0x8fe4ff);}
+    s.chTick-=dt;if(s.chTick<=0){s.chTick=0.20;AU.saberChargeTick();}
+    if(!s.on&&s.energy>=SABER_RELIGHT){s.on=true;if(curW===2){s.lenDisp=Math.min(s.lenDisp,0.12);AU.saberExtend(s.gear);}}
+    if(before<SABER_MAX&&s.energy>=SABER_MAX){AU.pickup();hint('光剑能量已充满');}
+  }
+  setPrompt(eKey?'正在连接汽车电池充能… <b>E</b>':'按住 <b>E</b> 连接汽车电池充能',s.energy/SABER_MAX);
+}
+
+// ---------- 摄影室 ----------
+studioReg('fp_saber',function(opt){
+  opt=opt||{};
+  const rig=buildSaber();
+  const g=clamp(opt.gear|0,0,2);
+  saber.owned=true;saber.on=true;saber.gear=g;saber.energy=opt.energy===undefined?SABER_MAX:opt.energy;
+  saber.lenDisp=SABER_LEN[g];saber.swing=null;saber.charging=false;saber.chargeCar=null;
   rig.group.traverse(o=>{o.layers.set(1);o.frustumCulled=false;if(o.isMesh)o.castShadow=false;});
   return studioRig(rig,opt);
 });
@@ -11699,7 +12263,7 @@ function drawRadar(){
   x.globalAlpha=0.92;x.drawImage(MAPIMG,-(px+MAPH)*MAPK,-(pz+MAPH)*MAPK);x.globalAlpha=1;
   x.scale(MAPK/sc,MAPK/sc);
   const dot=(wx,wz,col,r)=>{x.fillStyle=col;x.beginPath();x.arc((wx-px)*sc,(wz-pz)*sc,r,0,TAU);x.fill();};
-  for(const p of pickups)if(p.active)dot(p.pos.x,p.pos.z,p.type==='ammo'?'#ffc93d':'#3dffa0',6);
+  for(const p of pickups)if(p.active)dot(p.pos.x,p.pos.z,p.type==='ammo'?'#ffc93d':p.type==='saber'?'#5fd8ff':'#3dffa0',p.type==='saber'?8:6);
   for(const e of ENEMIES)if(e.alive){dot(e.pos.x,e.pos.z,'rgba(10,16,24,0.9)',11);dot(e.pos.x,e.pos.z,e.alerted?'#ff3b3b':'#ff9c9c',e.kind==='drone'?7:9);}
   for(const r of relays){dot(r.pos.x,r.pos.z,'rgba(10,16,24,0.9)',14);dot(r.pos.x,r.pos.z,r.cut?'#3dffa0':'#ffb020',10);}
   if(G.open){dot(EXTRACT.x,EXTRACT.z,'rgba(10,16,24,0.9)',15);dot(EXTRACT.x,EXTRACT.z,'#3dffa0',11);}
@@ -11739,12 +12303,22 @@ function updHUD(dt){
   $('shield-fill').style.width=(p.shield/p.maxShield*100).toFixed(1)+'%';$('shield-num').textContent=Math.ceil(p.shield);
   $('hp-fill').style.width=(p.hp/p.maxHp*100).toFixed(1)+'%';$('hp-num').textContent=Math.ceil(p.hp);$('hp-bar').classList.toggle('low',p.hp<35);
   $('lowhp').style.opacity=(clamp((40-p.hp)/40,0,1)*0.85*(0.75+0.25*Math.sin(G.time*6))).toFixed(3);
-  const w=WEAPONS[curW],st=WS[curW];
-  $('weapon-name').textContent=w.name+(st.reload>0?' · 换弹中':'');
+  const w=WEAPONS[curW],st=WS[curW],isS=curW===2&&typeof saber!=='undefined';
+  $('weapon-name').textContent=isS?(w.name+(saber.on?' · '+SABER_LABEL[clamp(saber.gear|0,0,2)]:' · 能量耗尽')):(w.name+(st.reload>0?' · 换弹中':''));
   $('ammo-mag').textContent=st.mag;$('ammo-mag').classList.toggle('low',st.mag<=Math.ceil(w.mag*0.25));
   $('ammo-res').textContent=st.reserve===Infinity?'∞':st.reserve;
+  $('ammo').classList.toggle('hidden',isS);$('saber-hud').classList.toggle('hidden',!isS);
+  if(isS){
+    const e=clamp(saber.energy/SABER_MAX,0,1);
+    $('saber-fill').style.width=(e*100).toFixed(1)+'%';
+    $('saber-num').textContent=Math.ceil(saber.energy);
+    $('saber-bar').classList.toggle('low',saber.energy<15);
+    $('saber-gear').textContent=SABER_LABEL[clamp(saber.gear|0,0,2)];
+    $('saber-hud').classList.toggle('dead',!saber.on);
+  }
   $('emp-fill').style.width=(p.emp*100).toFixed(1)+'%';$('emp').classList.toggle('ready',p.emp>=1);
   $('slot-0').classList.toggle('on',curW===0);$('slot-1').classList.toggle('on',curW===1);
+  $('slot-2').classList.toggle('hidden',!(typeof saber!=='undefined'&&saber.owned));$('slot-2').classList.toggle('on',curW===2);
   $('timer').textContent=fmtTime(G.elapsed);
   const bars=$('alarm-bars').children;for(let i=0;i<4;i++)bars[i].className=i<G.alarm?(i>=2?'on hot':'on'):'';
   const ads=p.adsT;$('xhair').style.opacity=(1-ads).toFixed(2);
@@ -11769,15 +12343,18 @@ function updHUD(dt){
 
 // ---------- 菜单 ----------
 function syncSettings(){
-  $('val-sens').textContent=S.sens.toFixed(2);$('val-fov').textContent=S.fov;$('val-vol').textContent=Math.round(S.vol*100);
+  S.sens=clamp(+S.sens||1,SENS_MIN,SENS_MAX);
+  $('val-sens').textContent='×'+S.sens.toFixed(2);$('val-fov').textContent=S.fov;$('val-vol').textContent=Math.round(S.vol*100);
+  if($('sens-word'))$('sens-word').textContent=sensWord(S.sens);
+  const ss=$('set-sens');if(ss){const v=Math.round(tFromSens(S.sens)*1000);if(Math.abs((+ss.value||0)-v)>2)ss.value=v;}
   for(const b of $('seg-quality').children)b.classList.toggle('on',b.dataset.act==='q-'+S.quality);
   for(const b of $('seg-music').children)b.classList.toggle('on',b.dataset.act==='music-'+(S.music?'on':'off'));
 }
 function initMenus(){
   document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;AU.init();AU.ui();act(b.dataset.act);});
   const sens=$('set-sens'),fov=$('set-fov'),vol=$('set-vol');
-  sens.value=S.sens;fov.value=S.fov;vol.value=S.vol;
-  sens.addEventListener('input',()=>{S.sens=+sens.value;saveS();syncSettings();});
+  sens.value=Math.round(tFromSens(S.sens)*1000);fov.value=S.fov;vol.value=S.vol;
+  sens.addEventListener('input',()=>{S.sens=sensFromT(+sens.value/1000);saveS();syncSettings();});
   fov.addEventListener('input',()=>{S.fov=+fov.value;saveS();syncSettings();});
   vol.addEventListener('input',()=>{S.vol=+vol.value;saveS();AU.setVol(S.vol);syncSettings();});
   addEventListener('keydown',e=>{
@@ -11819,7 +12396,7 @@ function initTouch(){
   bind('tb-reload',()=>startReload());
   bind('tb-jump',()=>{TBTN.jump=true;},()=>{TBTN.jump=false;});
   bind('tb-use',()=>{keys.KeyE=true;},()=>{keys.KeyE=false;});
-  bind('tb-wpn',()=>switchWeapon(1-curW));
+  bind('tb-wpn',()=>cycleWeapon());
   bind('tb-emp',()=>emp());
 }
 
@@ -11978,9 +12555,10 @@ function tick(dt,noRender){
   if(G.state!=='paused'){G.time+=dt;G.frame++;}
   if(G.state==='playing'){
     updVert(dt);updatePlayer(dt);updateWeapons(dt);updateViewModel(dt);
-    updEnemies(dt);updBolts(dt);updBreak(dt);updPickups(dt);updateMission(dt);updInteract(dt);updFx(dt);
+    updEnemies(dt);updBolts(dt);updBreak(dt);updPickups(dt);updateMission(dt);updInteract(dt);updSaberCharge(dt);updFx(dt);
     if(G.state==='playing')updHUD(dt);
   }else if(G.state==='title')attract(dt);
+  if(G.state!=='playing'&&AU.saberHum)AU.saberHum(false);       // 暂停 / 阵亡 / 标题 / 结算:光剑嗡鸣静音
   if(G.state!=='paused')envUpdate();
   dmgFlash=Math.max(0,dmgFlash-dt*1.6);
   if(finalPass){finalPass.uniforms.uDamage.value=dmgFlash;finalPass.uniforms.uTime.value=G.time;}
@@ -12016,7 +12594,9 @@ async function boot(){
   }
 }
 // 调试 / 自动化测试接口
-window.NB={G,player,ENEMIES,relays,keys,mouse,S,AU,NAV,WEAPONS,WS,
+window.NB={G,player,ENEMIES,relays,keys,mouse,S,AU,NAV,WEAPONS,WS,saber,pickups,GUNS,
+  get curW(){return curW;},
+  saberConst:{MAX:SABER_MAX,LEN:SABER_LEN,LABEL:SABER_LABEL,DRAIN:SABER_DRAIN,HIT_COST:SABER_HIT_COST,DMG:SABER_DMG},
   get ready(){return bootOK;},get err(){return window.NB_ERROR||null;},get scene(){return scene;},get camera(){return camera;},
   // 调试:从屏幕坐标发射射线,报告命中的网格(用于排查画面里的可疑物体)
   probe(nx,ny){
