@@ -218,6 +218,163 @@ button.primary{background:linear-gradient(90deg,rgba(25,211,255,.42),rgba(25,211
 #tb-wpn{right:238px;bottom:150px}
 #tb-emp{right:34px;bottom:306px}
 @media (max-width:820px){#hud-tl{width:220px}#hud-bl,#hud-br{width:200px}#hud-tr{transform:scale(.75);transform-origin:top right}#obj-list li{font-size:12px;line-height:22px}}
+
+/* ---------- 联机版 ONLINE ---------- */
+button.online-btn{border-color:rgba(255,61,139,.82);background:linear-gradient(90deg,rgba(255,61,139,.34),rgba(25,211,255,.14));font-weight:600}
+button.online-btn small{color:#ffb6d2}
+button.online-btn:hover{background:linear-gradient(90deg,rgba(255,61,139,.5),rgba(25,211,255,.2));border-color:var(--acc2)}
+@media (max-height:780px){.tw{overflow-y:auto;justify-content:center;justify-content:safe center;padding-top:8px;padding-bottom:8px}}
+#ol-top{display:none}
+#hud.online #ol-top{display:flex;flex-direction:column;align-items:center;gap:2px;position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:7px 18px 6px;min-width:340px;text-align:center}
+#ol-top .ol-line1{display:flex;align-items:center;gap:12px;font-size:16px;color:#fff;letter-spacing:.06em}
+#ol-top .ol-line1 b{color:#ffd23d;font-size:19px}
+#ol-top .ol-phase{padding:1px 8px;border:1px solid var(--line);border-radius:2px;font-size:12px;letter-spacing:.14em;color:#9fe9ff;white-space:nowrap}
+#ol-top .ol-phase.hot{color:#fff;background:rgba(255,61,139,.34);border-color:var(--acc2)}
+#ol-top .ol-phase.warm{color:#ffe9b0;border-color:var(--warn);background:rgba(255,176,32,.16)}
+#ol-top .ol-phase.wait{color:#9fb6c8}
+#ol-top .ol-timer{font-size:17px;color:#fff;min-width:56px;text-align:left}
+#ol-top .ol-line2{display:flex;align-items:center;gap:8px;font-size:12px;color:#cfe6f5;letter-spacing:.04em;white-space:nowrap}
+#ol-top .ol-line2 b{color:#fff;font-family:Consolas,monospace}
+#ol-top .ol-line2 .sep{color:#5b8aa6}
+#ol-top .ol-line2 b.cy{color:#6fe3ff}
+#ol-top .ol-line2 b.rd{color:#ff8a7a}
+#hud.online #hud-tc,#hud.online #marks{display:none}
+#hud.online #hud-tl{left:50%;top:108px;transform:translateX(-50%);width:auto;max-width:min(560px,82vw);padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#hud.online #hud-tl .tag,#hud.online #obj-list{display:none}
+#hud.online #radio{margin-top:0;border-top:0;padding:0;min-height:0;text-align:center;font-size:13.5px;line-height:1.6;text-shadow:0 1px 6px rgba(0,20,45,.95)}
+#hud.online #radio.on{padding:6px 14px;background:rgba(7,18,32,.62);border-left:2px solid var(--acc);border-radius:2px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#hud.online #hud-tr,#hud.robot #hud-tr{top:92px}
+#hud.robot #hud-tl,#hud.robot #hud-tc,#hud.robot #hud-bl,#hud.robot #hud-br,#hud.robot #xhair,#hud.robot #lowhp,#hud.robot #marks{display:none}
+#ol-dead{display:none;position:absolute;left:50%;top:33%;transform:translateX(-50%);text-align:center;pointer-events:none}
+#ol-dead.on{display:block}
+#ol-dead .t{font-size:30px;letter-spacing:.3em;color:#ff6b6b;text-shadow:0 2px 18px rgba(0,0,0,.85);white-space:nowrap}
+#ol-dead .s{margin-top:8px;font-size:15px;letter-spacing:.14em;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.95)}
+#killfeed{display:none;position:absolute;right:22px;top:302px;width:292px;flex-direction:column;gap:3px;align-items:flex-end}
+#hud.online #killfeed,#hud.robot #killfeed{display:flex}
+#killfeed div{font-size:12px;line-height:1.5;padding:2px 8px;background:rgba(7,18,32,.6);border-right:2px solid var(--line);color:#d6ecfb;white-space:nowrap;max-width:292px;overflow:hidden;text-overflow:ellipsis;transition:opacity .4s}
+#killfeed div.you{border-right-color:var(--acc);color:#fff}
+#killfeed div.bad{border-right-color:var(--bad);color:#ffc6c6}
+#killfeed div.good{border-right-color:var(--ok);color:#c8ffe4}
+#killfeed div.wave{border-right-color:var(--warn);color:#ffe9b0}
+#killfeed div.sys{border-right-color:#9b6bff;color:#d9c8ff}
+#robot-hud{display:none;position:absolute;left:22px;bottom:22px;width:340px;padding:12px 14px;border-left:3px solid #ff7a1a}
+#hud.robot #robot-hud{display:block}
+#robot-hud .rb-top{display:flex;align-items:center;gap:8px;font-size:16px;color:#fff;letter-spacing:.08em}
+#robot-hud .rb-top .tag{color:#ffb84d}
+#robot-hud .rb-row{display:flex;align-items:center;gap:10px;margin:7px 0 0}
+#robot-hud .rb-row .lbl{width:34px;font-size:12px;color:#ffd9b8;letter-spacing:.1em}
+#robot-hud .rb-row .num{width:44px;text-align:right;font-size:15px;color:#fff;font-family:Consolas,monospace}
+#robot-hud .rb-row .bar{flex:1;height:10px;background:rgba(255,255,255,.14);position:relative;overflow:hidden;transform:skewX(-18deg)}
+#robot-hud .rb-row .bar i{position:absolute;left:0;top:0;bottom:0;width:100%;transition:width .12s linear}
+#robot-hud .bar.rbhp i{background:linear-gradient(90deg,#ffb020,#ff5a3c)}
+#robot-hud .bar.rbarmor i{background:linear-gradient(90deg,#ff7a1a,#ffd08a)}
+#robot-hud .rb-stats{display:flex;gap:14px;margin-top:9px;font-size:12px;color:#cfe6f5}
+#robot-hud .rb-stats b{color:#fff;font-family:Consolas,monospace}
+#robot-hud .rb-stats b.ok{color:#7dffc0}
+#robot-hud .rb-stats b.cd{color:#ffb020}
+#robot-hud .rb-keys{margin-top:7px;font-size:11.5px;color:#9fb6c8;line-height:1.65}
+#robot-hud .rb-keys b{color:#fff;border:1px solid var(--line);border-radius:2px;padding:0 4px;font-family:Consolas,monospace}
+#ol-xhair{display:none;position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;pointer-events:none}
+#hud.robot #ol-xhair{display:block}
+#ol-xhair:before,#ol-xhair:after{content:"";position:absolute;background:#ffd23d;box-shadow:0 0 6px rgba(255,150,40,.9)}
+#ol-xhair:before{left:13px;top:0;width:2px;height:28px;opacity:.5}
+#ol-xhair:after{top:13px;left:0;height:2px;width:28px;opacity:.5}
+#ol-xhair i{position:absolute;left:10px;top:10px;width:8px;height:8px;border-radius:50%;border:1.5px solid #ffb020;box-shadow:0 0 6px rgba(255,150,40,.8)}
+#scoreboard{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:rgba(4,12,22,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#scoreboard .sb-card{width:min(1090px,94vw);max-height:88vh;overflow:auto;padding:20px 24px 14px;background:rgba(8,20,36,.95);border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:3px}
+#scoreboard .sb-head{display:flex;justify-content:space-between;align-items:baseline;font-size:22px;letter-spacing:.24em;color:#fff}
+#scoreboard .sb-head span:last-child{font-size:12px;letter-spacing:.1em;color:#9fe9ff}
+#sb-sum{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:12px;padding:10px 12px;background:rgba(25,211,255,.08);border-left:3px solid var(--acc);font-size:14px;color:#d6ecfb;align-items:baseline}
+#sb-sum b{color:#fff;font-family:Consolas,monospace;font-size:17px}
+#sb-sum .red b{color:#ff8a7a}
+#sb-sum .cyan b{color:#6fe3ff}
+#sb-sum .gold b{color:#ffd23d}
+#scoreboard .sb-cols{display:grid;grid-template-columns:1.05fr .95fr;gap:18px;margin-top:14px}
+.sb-title{font-size:14px;letter-spacing:.16em;color:#6fe3ff;padding-bottom:6px;border-bottom:1px solid rgba(150,228,255,.25)}
+.sb-title small{font-size:11px;color:#9fb6c8;letter-spacing:.04em;margin-left:8px}
+.sb-title.robots{color:#ff86c2}
+.sb-row{display:grid;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid rgba(150,228,255,.1);font-size:13px;color:#dcefff}
+.sb-row.hd{font-size:11px;color:#8fb6cf;letter-spacing:.08em;border-bottom:1px solid rgba(150,228,255,.25)}
+.sb-row>span{text-align:center;font-family:Consolas,monospace}
+.sb-row>span.nm{text-align:left;font-family:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-humans .sb-row{grid-template-columns:1.6fr .55fr .55fr .65fr 1.15fr .65fr}
+.sb-robots .sb-row{grid-template-columns:1.45fr .7fr .55fr .55fr .65fr 1.15fr}
+.sb-row.dead{color:#7c93a8}
+.sb-row.me{background:rgba(25,211,255,.1)}
+.sb-row .reg{font-style:normal;font-size:10px;padding:0 4px;border:1px solid rgba(61,255,160,.5);color:#7dffc0;border-radius:2px;margin-left:4px}
+.sb-row .rst{color:#ffb020}
+.sb-empty{padding:14px 0;font-size:13px;color:#8fb6cf}
+.sb-foot{margin-top:10px;text-align:center;font-size:11px;letter-spacing:.2em;color:#7fa4bd}
+@media (max-width:820px){#scoreboard .sb-cols{grid-template-columns:1fr}}
+#screen-online .ol-card,#screen-robot .ol-card{width:min(900px,94vw);border-top-color:var(--acc2)}
+#screen-online .ol-card h2 small,#screen-robot .ol-card h2 small{color:#ffb6d2}
+.ol-status{display:flex;align-items:center;gap:14px;margin-top:10px;font-size:13px;color:#cfe6f5;flex-wrap:wrap}
+.ol-status .dot{display:inline-flex;align-items:center;gap:6px;font-size:12px;letter-spacing:.08em;color:#ffb020}
+.ol-status .dot:before{content:"";width:8px;height:8px;border-radius:50%;background:#ffb020;box-shadow:0 0 8px #ffb020;animation:olBlink 1.1s infinite alternate}
+.ol-status .dot.on{color:#7dffc0}.ol-status .dot.on:before{background:#3dffa0;box-shadow:0 0 8px #3dffa0;animation:none}
+.ol-status .dot.off{color:#ff8a7a}.ol-status .dot.off:before{background:#ff4a4a;box-shadow:0 0 8px #ff4a4a;animation:none}
+@keyframes olBlink{from{opacity:.35}to{opacity:1}}
+.ol-body{display:grid;grid-template-columns:1.05fr .95fr;gap:24px;margin-top:14px}
+.ol-sec-t{font-size:12px;letter-spacing:.2em;color:#9fe9ff;padding-bottom:5px;border-bottom:1px solid rgba(150,228,255,.22)}
+.ol-sec-t small{letter-spacing:.04em;color:#7fa4bd;font-size:11px;margin-left:6px}
+.ol-field{margin-top:10px}
+.ol-field input{width:100%;padding:9px 12px;background:rgba(3,12,24,.85);border:1px solid var(--line);color:#fff;font:inherit;font-size:14px;border-radius:2px;outline:none;user-select:text;-webkit-user-select:text;letter-spacing:.04em}
+.ol-field input:focus{border-color:var(--acc);box-shadow:0 0 0 1px rgba(25,211,255,.35)}
+.ol-tabs{margin-top:6px}
+.ol-tabs button{flex:1;padding:7px 0;text-align:center;font-size:13px;letter-spacing:.12em}
+.ol-tabs button:hover{transform:none}
+.ol-tabs button.on{background:rgba(25,211,255,.3);border-color:var(--acc);color:#fff}
+.ol-auth-row{display:flex;align-items:center;gap:10px;margin-top:10px}
+button.mini{padding:6px 14px;font-size:13px;letter-spacing:.1em;text-align:center}
+button.big{display:block;width:100%;padding:12px 14px;font-size:16px;letter-spacing:.1em;text-align:center;margin-top:10px}
+button.big small{float:right;font-size:11px;letter-spacing:.14em;color:#8fd9f5;margin-top:3px}
+button.big:hover{transform:none}
+button.adm{border-color:#b06bff;background:rgba(155,107,255,.22)}
+button.adm:hover{background:rgba(155,107,255,.36);border-color:#cf9bff}
+.ol-msg{font-size:12.5px;color:#ffb3b3;min-height:18px;line-height:1.5;margin-top:6px}
+.ol-msg.ok{color:#9dffcf}
+.ol-note{margin-top:12px;font-size:12px;line-height:1.65;color:#9fb6c8}
+.ol-note b{color:#ffe27a}
+.ol-live{margin-top:8px;padding:9px 12px;background:rgba(8,20,36,.6);border-left:3px solid var(--acc);font-size:13px;line-height:1.8;color:#d6ecfb;min-height:64px}
+.ol-live b{color:#fff;font-family:Consolas,monospace}
+.ol-live .red{color:#ff8a7a;font-family:Consolas,monospace}
+.ol-live .cyan{color:#6fe3ff;font-family:Consolas,monospace}
+.ol-user{margin-top:10px;font-size:15px;color:#d6ecfb}
+.ol-user b{color:#fff}
+.ol-ustats{margin-top:4px;font-size:12.5px;color:#9fe9ff;line-height:1.75}
+.ol-user .adm-tag{display:inline-block;margin-left:8px;padding:0 6px;font-size:11px;border:1px solid #b06bff;color:#d9c8ff;border-radius:2px}
+#ol-logout{margin-top:8px}
+.rb-pick{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+button.rb-unit{display:block;padding:16px 18px;text-align:left;font-size:20px;letter-spacing:.12em;border-color:rgba(255,122,26,.6);background:linear-gradient(160deg,rgba(255,122,26,.2),rgba(10,28,48,.82))}
+button.rb-unit b{display:block;color:#fff}
+button.rb-unit small{display:block;margin-top:6px;font-size:12px;letter-spacing:.05em;color:#ffd9b8;line-height:1.55;float:none}
+button.rb-unit:hover{border-color:#ff7a1a;background:linear-gradient(160deg,rgba(255,122,26,.34),rgba(25,211,255,.14));transform:translateY(-2px)}
+@media (max-width:820px){.ol-body{grid-template-columns:1fr}.rb-pick{grid-template-columns:1fr}}
+#admin-panel{position:fixed;left:18px;top:18px;width:364px;max-height:calc(100vh - 36px);overflow-y:auto;z-index:11;padding:12px 14px;background:rgba(7,18,32,.88);border:1px solid var(--line);border-top:3px solid #b06bff;border-radius:3px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-size:13px;color:#d6ecfb}
+#admin-panel .ap-head{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:#fff;letter-spacing:.08em}
+#admin-panel .ap-head .tag{color:#d9c8ff}
+#admin-panel .ap-sec{margin-top:10px;font-size:11px;letter-spacing:.18em;color:#9fe9ff;border-bottom:1px solid rgba(150,228,255,.2);padding-bottom:3px}
+#admin-panel .ap-sec span{letter-spacing:.04em;color:#7fa4bd;margin-left:6px}
+#admin-panel .ap-stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:7px;font-size:12.5px}
+#admin-panel .ap-stats b{color:#fff;font-family:Consolas,monospace}
+#admin-panel .ap-row{display:flex;gap:8px;margin-top:8px;align-items:center}
+#admin-panel .ap-row.wrap{flex-wrap:wrap}
+#admin-panel .ap-row input{width:84px;padding:5px 8px;background:rgba(3,12,24,.9);border:1px solid var(--line);color:#fff;font:inherit;font-family:Consolas,monospace;font-size:13px;border-radius:2px;user-select:text;-webkit-user-select:text}
+#admin-panel .ap-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px 8px;margin-top:8px}
+#admin-panel .ap-grid label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:#9fb6c8}
+#admin-panel .ap-grid input{width:100%;padding:4px 6px;background:rgba(3,12,24,.9);border:1px solid var(--line);color:#fff;font:inherit;font-family:Consolas,monospace;font-size:13px;border-radius:2px;user-select:text;-webkit-user-select:text}
+#admin-panel button{padding:5px 10px;font-size:12px;letter-spacing:.06em;text-align:center;border-radius:2px}
+#admin-panel button:hover{transform:none}
+#admin-panel .ap-keys{margin-top:9px;font-size:11px;color:#8fb6cf;line-height:1.6}
+#admin-panel .ap-players{margin-top:6px;max-height:200px;overflow-y:auto}
+#admin-panel .ap-pl{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid rgba(150,228,255,.1);font-size:12px}
+#admin-panel .ap-pl .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}
+#admin-panel .ap-pl .tg{font-size:10px;padding:0 4px;border-radius:2px;border:1px solid;letter-spacing:.04em}
+#admin-panel .ap-pl .tg.h{color:#6fe3ff;border-color:rgba(25,211,255,.55)}
+#admin-panel .ap-pl .tg.r{color:#ff86c2;border-color:rgba(255,61,139,.6)}
+#admin-panel .ap-pl .st{font-family:Consolas,monospace;font-size:11px;color:#9fb6c8;width:54px;text-align:right}
+#admin-panel .ap-pl button{padding:2px 8px;font-size:11px;border-color:rgba(255,74,74,.6);color:#ffb3b3}
+#admin-panel .ap-pl button:hover{background:rgba(255,74,74,.25);border-color:#ff4a4a}
 </style>
 <!-- 流量统计:站长自用的网站管理软件,永久保留,任何重构/清理都不要删除此脚本 -->
 <script defer src="https://a.axxxt.com/tracker.js" data-site="iywmZ0WOaZ5X_G10"></script>
@@ -259,6 +416,20 @@ button.primary{background:linear-gradient(90deg,rgba(25,211,255,.42),rgba(25,211
   <div id="banner"><div class="b1" id="banner-1"></div><div class="b2" id="banner-2"></div></div>
   <div id="prompt" class="panel hidden"><div id="prompt-txt"></div><div id="prompt-bar"><i></i></div></div>
   <div id="hint" class="panel"></div>
+  <div id="ol-top" class="panel">
+    <div class="ol-line1"><span class="tag">第 <b id="ol-wave">1</b> 波</span><span id="ol-phase" class="ol-phase">准备中</span><span id="ol-timer" class="ol-timer num">—</span></div>
+    <div class="ol-line2"><span>人类存活 <b id="ol-halive" class="cy">0</b>/<b id="ol-htotal">0</b></span><span class="sep">·</span><span>机械犬 <b id="ol-bd" class="rd">0</b></span><span>无人机 <b id="ol-bu" class="rd">0</b></span><span class="sep">·</span><span>在线 <b id="ol-online">0</b></span></div>
+  </div>
+  <div id="killfeed"></div>
+  <div id="ol-dead"><div class="t" id="ol-dead-t">你已阵亡</div><div class="s" id="ol-dead-s">5.0 秒后随机重生</div></div>
+  <div id="ol-xhair"><i></i></div>
+  <div id="robot-hud" class="panel">
+    <div class="rb-top"><span class="tag">机器大军 //</span><span id="rb-name">巡猎者 · 机器狗</span></div>
+    <div class="rb-row"><span class="lbl">机体</span><div class="bar rbhp"><i id="rb-fill"></i></div><span id="rb-hp" class="num">150</span></div>
+    <div class="rb-row" id="rb-armor-row"><span class="lbl">装甲</span><div class="bar rbarmor"><i id="rb-afill"></i></div><span id="rb-armor" class="num">60</span></div>
+    <div class="rb-stats"><span>击杀 <b id="rb-kills">0</b></span><span>损失 <b id="rb-deaths">0</b></span><span>信号 <b id="rb-sig" class="ok">就绪</b></span></div>
+    <div class="rb-keys" id="rb-keys"><b>WASD</b> 移动 · <b>空格</b> 跳跃 · <b>左键</b> 扑击 · <b>Shift</b> 冲刺 · <b>L</b> 呼叫支援 · <b>Tab</b> 统计</div>
+  </div>
 </div>
 
 <div id="lockhint" class="hidden">点击画面继续</div>
@@ -289,6 +460,7 @@ button.primary{background:linear-gradient(90deg,rgba(25,211,255,.42),rgba(25,211
     </div>
     <div class="menu">
       <button data-act="deploy" class="primary">开始行动 <small>DEPLOY</small></button>
+      <button data-act="online" class="online-btn">联机版 <small>ONLINE · 人类抵抗军</small></button>
       <button data-act="settings">设置 <small>SETTINGS</small></button>
       <button data-act="controls">操作说明 <small>CONTROLS</small></button>
     </div>
@@ -300,6 +472,116 @@ button.primary{background:linear-gradient(90deg,rgba(25,211,255,.42),rgba(25,211
     </div>
   </div>
   <div class="foot">灵感来自 Saltline(Claude Fable 5.2 单提示词生成的单文件 FPS)· 本作把舞台从雨夜港口搬到晴空下的未来都市 · 全部贴图 / 模型 / 音效由代码实时生成,零外部素材</div>
+</div>
+
+<div id="scoreboard" class="hidden">
+  <div class="sb-card">
+    <div class="sb-head"><span>战况统计 <small style="font-size:12px;letter-spacing:.24em;color:#9fe9ff">BATTLE STATUS</small></span><span>按住 Tab 查看 · 松开关闭</span></div>
+    <div id="sb-sum"></div>
+    <div class="sb-cols">
+      <div class="sb-col sb-humans">
+        <div class="sb-title">人类抵抗军 <small id="sb-hc"></small></div>
+        <div class="sb-row hd"><span class="nm">玩家</span><span>击杀</span><span>死亡</span><span>积分</span><span>状态</span><span>延迟</span></div>
+        <div id="sb-humans"></div>
+      </div>
+      <div class="sb-col sb-robots">
+        <div class="sb-title robots">机器大军 <small id="sb-rc"></small></div>
+        <div class="sb-row hd"><span class="nm">玩家</span><span>单位</span><span>击杀</span><span>死亡</span><span>积分</span><span>状态</span></div>
+        <div id="sb-robots"></div>
+      </div>
+    </div>
+    <div class="sb-foot">TAB · 战况统计</div>
+  </div>
+</div>
+
+<div id="screen-online" class="screen dim hidden">
+  <div class="card ol-card">
+    <h2>联机版 · 人类抵抗军<small>ONLINE · ROGUE DOME</small></h2>
+    <div class="ol-status"><span id="ol-conn" class="dot">连接中…</span><span id="ol-room">—</span></div>
+    <div class="ol-body">
+      <div class="ol-left">
+        <div class="ol-sec-t">账户 <small>注册后可记录战绩 · 不注册也能直接参战</small></div>
+        <div id="ol-logged" class="hidden">
+          <div class="ol-user">已登录：<b id="ol-uname"></b><span id="ol-uadmin" class="adm-tag hidden">管理员</span></div>
+          <div class="ol-ustats" id="ol-ustats"></div>
+          <button id="ol-logout" class="mini">退出登录</button>
+        </div>
+        <div id="ol-auth">
+          <div class="seg ol-tabs" id="ol-tabs"><button data-olt="login" class="on">登录</button><button data-olt="reg">注册</button></div>
+          <div class="ol-field"><input id="ol-u" maxlength="24" autocomplete="username" placeholder="用户名（8 位以上：字母 / 数字 / 下划线 / 中文）" spellcheck="false"></div>
+          <div class="ol-field"><input id="ol-p" type="password" maxlength="72" autocomplete="current-password" placeholder="密码（8 位以上）"></div>
+          <div class="ol-auth-row"><button id="ol-submit" class="mini primary">登录</button><span id="ol-auth-msg" class="ol-msg"></span></div>
+        </div>
+        <div class="ol-note">无需注册：直接点右侧「以游客身份参战」即可进入。注册用户（用户名与密码均 8 位以上，无需邮箱验证）会记录 <b>击杀 / 死亡 / 积分 / 最高波次</b>。</div>
+      </div>
+      <div class="ol-right">
+        <div class="ol-sec-t">当前战况 <small>单一房间 · 实时刷新</small></div>
+        <div id="ol-liveroom" class="ol-live">等待连接…</div>
+        <div class="ol-sec-t" style="margin-top:12px">开始游戏</div>
+        <button id="ol-join-guest" class="big primary">以游客身份参战 <small>人类抵抗军</small></button>
+        <button id="ol-join-user" class="big primary hidden">以 <b id="ol-join-name"></b> 参战</button>
+        <button id="ol-join-admin" class="big adm hidden">管理员 · 上帝视角观察</button>
+        <div id="ol-err" class="ol-msg"></div>
+      </div>
+    </div>
+    <div class="btns"><button data-act="online-close">返回标题</button></div>
+  </div>
+</div>
+
+<div id="screen-robot" class="screen dim hidden">
+  <div class="card ol-card">
+    <h2>机器大军 · 选择单位<small>ROBOT ARMY · MACHINE UPLINK</small></h2>
+    <div class="ol-status"><span id="rb-conn" class="dot">连接中…</span><span id="rb-room">—</span></div>
+    <div class="rb-pick">
+      <button id="rb-pick-dog" class="rb-unit"><b>巡猎者</b><small>机械狗 · 地面高机动 · 近身扑击 · 可进建筑爬楼梯</small></button>
+      <button id="rb-pick-drone" class="rb-unit"><b>黄蜂</b><small>无人机 · 空中压制 · 远程射击 · 无视地形</small></button>
+    </div>
+    <div class="ol-note">无需注册，点选单位直接加入机器阵营。进场后：<b>左键</b> 攻击；<b>L</b> 发信号呼叫周围机器包抄人类；被击毁后 <b>3 秒</b> 自动从另一台机器身上复活。</div>
+    <div id="rb-err" class="ol-msg"></div>
+    <div class="btns"><button data-act="robot-close">返回标题</button></div>
+  </div>
+</div>
+
+<div id="online-pause" class="screen dim hidden">
+  <div class="card">
+    <h2>联机暂停<small>ONLINE PAUSED</small></h2>
+    <div class="note" id="op-info">你仍在战场上：回到游戏即可继续战斗。</div>
+    <div class="btns">
+      <button data-act="online-resume" class="primary">继续</button>
+      <button data-act="settings">设置</button>
+      <button data-act="controls">操作说明</button>
+    </div>
+    <div class="btns"><button data-act="online-leave">退出联机 · 返回标题</button></div>
+  </div>
+</div>
+
+<div id="admin-panel" class="hidden">
+  <div class="ap-head"><span class="tag">管理员 · 上帝视角</span><span id="ap-online">在线 0</span></div>
+  <div class="ap-sec">战场</div>
+  <div id="ap-stats" class="ap-stats"></div>
+  <div class="ap-sec">人类人数上限</div>
+  <div class="ap-row"><input id="ap-max" type="number" min="1" max="64" value="20"><button data-adm="setmax">应用上限</button></div>
+  <div class="ap-sec">每波机器数量 <span>狗 = 基础 + 每波增加 ×(波次-1)</span></div>
+  <div class="ap-grid">
+    <label>狗 · 基础<input id="ap-bd" type="number" min="0" max="60" value="4"></label>
+    <label>狗 · 每波增加<input id="ap-id" type="number" min="0" max="20" value="2"></label>
+    <label>无人机 · 基础<input id="ap-bu" type="number" min="0" max="40" value="2"></label>
+    <label>无人机 · 每波增加<input id="ap-iu" type="number" min="0" max="10" value="1"></label>
+    <label>总数上限<input id="ap-cap" type="number" min="1" max="120" value="80"></label>
+    <label>休息秒数<input id="ap-rest" type="number" min="0" max="600" value="30"></label>
+  </div>
+  <div class="ap-row wrap"><button data-adm="setcfg">应用波次配置</button><button data-adm="rest">应用休息时长</button></div>
+  <div class="ap-sec">即时操作</div>
+  <div class="ap-row wrap">
+    <button data-adm="addDog">+ 机器狗</button><button data-adm="addDrone">+ 无人机</button>
+    <button data-adm="delDog">− 机器狗</button><button data-adm="delDrone">− 无人机</button>
+  </div>
+  <div class="ap-row wrap"><button data-adm="startwave">立即开波 / 重置</button><button data-adm="reset">重置到第 1 波</button></div>
+  <div class="ap-keys">鼠标左键拖动转视角 · WASD 飞行 · 空格上升 · C 下降 · Shift 加速</div>
+  <div id="ap-msg" class="ol-msg" style="min-height:16px;margin-top:5px;color:#9fe9ff"></div>
+  <div class="ap-sec">玩家列表 <span id="ap-pl-n"></span></div>
+  <div id="ap-players" class="ap-players"></div>
+  <div class="ap-row"><button data-act="admin-exit">退出观察 · 返回大厅</button></div>
 </div>
 
 <div id="screen-pause" class="screen dim hidden">
@@ -12400,6 +12682,7 @@ function initMenus(){
   vol.addEventListener('input',()=>{S.vol=+vol.value;saveS();AU.setVol(S.vol);syncSettings();});
   addEventListener('keydown',e=>{
     if(e.code!=='Enter'||e.repeat)return;
+    if(typeof onlineBlocksEnter==='function'&&onlineBlocksEnter())return;
     if(G.state==='title'||G.state==='dead'||G.state==='complete'){AU.init();startMission();}
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.state==='playing')pauseGame();});
@@ -12439,6 +12722,1486 @@ function initTouch(){
   bind('tb-use',()=>{keys.KeyE=true;},()=>{keys.KeyE=false;});
   bind('tb-wpn',()=>cycleWeapon());
   bind('tb-emp',()=>emp());
+}
+
+// ===== 45_online.js : 联机版 ONLINE (人类抵抗军 / 隐藏机器阵营 / 管理员上帝视角) =====
+// 服务端权威模拟(Node + ws, _deploy/roguedome-online); 客户端负责输入、本地移动/瞄准、代理同步、特效与界面。
+// 顶层: ON 状态对象 / ol* 内部函数 / online* 对外入口(90_main 的 tick/act/boot 会调用)。
+
+const ON={
+  active:false,mode:null,paused:false,joining:false,joinT:0,wantJoin:null,
+  ws:null,connected:false,conn:'off',pingAcc:0,pingAt:0,rtt:0,
+  pid:0,name:'',guest:true,admin:false,token:'',stats:null,kind:'human',myBid:0,
+  lobbyOpen:false,robotOpen:false,adminMode:false,tabDown:false,sbT:0,
+  authMode:'login',authPending:false,restSec:30,
+  roster:null,frameN:0,wave:1,phase:'waiting',phaseEnd:0,skew:0,maxH:20,online:0,bots:{d:0,u:0},
+  humanNames:new Map(),robotNames:new Map(),hPos:new Map(),
+  proxies:new Map(),avatars:new Map(),nameTex:new Map(),
+  feed:[],feedT:0,feedDirty:false,
+  rb:null,acam:null,adrag:false,alastX:0,alastY:0,amdx:0,amdy:0,
+  bill:null,avMats:null,
+  lastTot:undefined,srvHp:100,srvShield:50,deadLeft:0,
+  posT:0,topT:0,radarT:0,reconnectT:0,timeNow:0,
+  apT:0,apMsgT:0,apHtml:''
+};
+const _olV1=new THREE.Vector3(),_olV2=new THREE.Vector3(),_olV3=new THREE.Vector3(),_olDir=new THREE.Vector3();
+
+// ---------------------------------------------------------------- 小工具
+function olEsc(s){return String(s===undefined||s===null?'':s).replace(/[&<>"']/g,c=>c==='&'?'&amp;':c==='<'?'&lt;':c==='>'?'&gt;':c==='"'?'&quot;':'&#39;');}
+function olStoreGet(){try{const s=JSON.parse(localStorage.getItem('rd_online_v1')||'null');return s&&typeof s==='object'?s:null;}catch(e){return null;}}
+function olStoreSet(o){try{localStorage.setItem('rd_online_v1',JSON.stringify(o));}catch(e){}}
+function olStoreDel(){try{localStorage.removeItem('rd_online_v1');}catch(e){}}
+function olServerNow(){return Date.now()+(ON.skew||0);}
+function olLeftSec(){const ph=ON.phase;if(ph!=='rest'&&ph!=='gameover')return 0;return Math.max(0,Math.ceil(((ON.phaseEnd||0)-olServerNow())/1000));}
+function olPhaseName(ph,w){
+  if(ph==='waiting')return '等待玩家';
+  if(ph==='rest')return w>1?'休息中':'准备中';
+  if(ph==='wave')return '战斗中';
+  if(ph==='gameover')return '全灭 · 重置中';
+  return '—';
+}
+function olWsUrl(){
+  let q=null;try{q=new URLSearchParams(location.search);}catch(e){}
+  if(q&&q.get('srv'))return q.get('srv');
+  const h=location.hostname||'';
+  if(h==='9.axxxt.com'||h==='www.9.axxxt.com')return (location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws';
+  if(h==='localhost'||h==='127.0.0.1')return 'ws://'+location.host+'/ws';
+  return 'wss://9.axxxt.com/ws';
+}
+function olSetConn(st){
+  ON.conn=st;
+  const cls=st==='on'?'dot on':st==='connecting'?'dot':'dot off';
+  const txt=st==='on'?'已连接':st==='connecting'?'连接中…':'连接断开';
+  for(const id of ['ol-conn','rb-conn']){const el=$(id);if(el){el.className=cls;el.textContent=txt;}}
+}
+
+// ---------------------------------------------------------------- 网络连接
+function olSend(o){
+  if(!ON.ws||ON.ws.readyState!==1)return false;
+  try{ON.ws.send(JSON.stringify(o));return true;}catch(e){return false;}
+}
+function olPing(){
+  if(!ON.connected||ON.pingAt)return;
+  ON.pingAt=performance.now();
+  olSend({t:'ping',ts:Date.now()});
+}
+function onlineConnect(){
+  if(ON.ws&&(ON.ws.readyState===0||ON.ws.readyState===1))return;
+  ON.reconnectT=0;olSetConn('connecting');
+  let ws;
+  try{ws=new WebSocket(olWsUrl());}catch(e){olSetConn('off');ON.reconnectT=2.5;return;}
+  ON.ws=ws;
+  ws.onopen=function(){
+    if(ON.ws!==ws)return;
+    ON.connected=true;olSetConn('on');ON.pingAcc=0;ON.pingAt=0;
+    if(ON.token)olSend({t:'resume',token:ON.token});
+    if(ON.wantJoin){const j=ON.wantJoin;ON.wantJoin=null;olSend({t:'join',team:j.team,kind:j.kind});}
+  };
+  ws.onmessage=function(ev){
+    if(ON.ws!==ws)return;
+    let m;try{m=JSON.parse(ev.data);}catch(e){return;}
+    if(m&&typeof m==='object')olOnMsg(m);
+  };
+  ws.onclose=function(){
+    if(ON.ws!==ws)return;
+    ON.ws=null;ON.connected=false;ON.rtt=0;ON.pingAt=0;
+    olSetConn('off');
+    const inGame=ON.active||ON.adminMode;
+    if(inGame){
+      ON.wantJoin={team:ON.mode==='admin'?'admin':(ON.mode==='robot'?'robot':'human'),kind:ON.kind};
+      ON.reconnectT=2.0;
+      olFeed('sys','与服务器的连接断开 · 正在重连…');
+    }else if(ON.lobbyOpen||ON.robotOpen){
+      ON.reconnectT=2.5;
+    }
+  };
+  ws.onerror=function(){};
+}
+function onlineDisconnect(){
+  ON.reconnectT=0;ON.wantJoin=null;ON.joining=false;
+  if(ON.ws){const w=ON.ws;ON.ws=null;try{w.onclose=null;}catch(e){}try{w.close();}catch(e){}}
+  ON.connected=false;ON.pingAt=0;olSetConn('off');
+}
+
+// ---------------------------------------------------------------- 消息分发
+function olOnMsg(m){
+  const t=m.t;
+  if(t==='ping'){olSend({t:'pong',ts:m.ts});return;}
+  if(t==='pong'){if(ON.pingAt){ON.rtt=Math.max(0,Math.round(performance.now()-ON.pingAt));ON.pingAt=0;}return;}
+  if(t==='auth'){olOnAuth(m);return;}
+  if(t==='joined'){olOnJoined(m);return;}
+  if(t==='roster'){olOnRoster(m);return;}
+  if(t==='f'){olOnFrame(m);return;}
+  if(t==='spawn'){olOnDirectSpawn(m);return;}
+  if(t==='ev'){olOnEv(m);return;}
+  // welcome / left 等无需处理
+}
+function olOnAuth(m){
+  const wasPending=ON.authPending;ON.authPending=false;
+  const msg=$('ol-auth-msg');
+  if(m.ok){
+    if(!m.name){ // logout 回执
+      ON.token='';ON.name='';ON.admin=false;ON.stats=null;olStoreDel();olUpdateLobbyAuth();return;
+    }
+    ON.token=m.token||ON.token;ON.name=m.name;ON.admin=!!m.admin;ON.stats=m.stats||null;
+    if(ON.token)olStoreSet({token:ON.token,name:ON.name});
+    if(msg){msg.className='ol-msg ok';if(wasPending)msg.textContent=(ON.authMode==='reg'?'注册成功，已自动登录':'登录成功');else msg.textContent='';}
+    $('ol-p').value='';
+    olUpdateLobbyAuth();
+    if(ON.lobbyOpen)olUpdateLobby();
+  }else{
+    const err=m.err||'操作失败';
+    if(wasPending){
+      if(msg){msg.className='ol-msg';msg.textContent=err;}
+    }else if(ON.token||ON.name){
+      // 自动恢复登录失败(过期/无效) → 清掉本地令牌
+      ON.token='';ON.name='';ON.admin=false;ON.stats=null;olStoreDel();olUpdateLobbyAuth();
+    }
+  }
+}
+function olOnRoster(m){
+  ON.roster=m;
+  ON.wave=m.w|0;ON.phase=m.ph||'waiting';ON.phaseEnd=m.end||0;ON.maxH=m.maxH||20;ON.online=m.online||0;
+  ON.bots.d=(m.bots&&m.bots.d)||0;ON.bots.u=(m.bots&&m.bots.u)||0;
+  if(m.now)ON.skew=m.now-Date.now();
+  const hnm=new Map(),rnm=new Map();
+  if(m.humans)for(const h of m.humans)hnm.set(h.id,h.name);
+  if(m.robots)for(const r of m.robots)rnm.set(r.id,r.name);
+  ON.humanNames=hnm;ON.robotNames=rnm;
+  olUpdateNameLabels();
+  if(ON.lobbyOpen){olUpdateLobby();olUpdateLobbyAuth();}
+  if(ON.robotOpen)olUpdateRobotScreen();
+  if(ON.active){olUpdateTop();if(ON.tabDown)olRenderScoreboard();}
+  if(ON.adminMode)olUpdateAdminPanel(false);
+}
+function olOnJoined(m){
+  ON.joining=false;ON.joinT=0;ON.wantJoin=null;
+  if(!m.ok){olJoinErr(m.err||'加入失败');return;}
+  const you=m.you||{};
+  ON.pid=you.pid|0;ON.name=you.name||ON.name||'玩家';ON.guest=!!you.guest;
+  ON.wave=m.wave||1;ON.phase=m.phase||'rest';ON.phaseEnd=0;
+  // 清理单机残留 / 旧对局
+  olClearProxies();
+  try{clearEnemies();}catch(e){}
+  olClearAvatars();olClearFeed();
+  for(const p of pickups){if(p&&p.group){p.group.visible=false;p.active=false;}}
+  if(you.team==='admin'){olStartAdmin();return;}
+  ON.active=true;ON.paused=false;ON.adminMode=false;
+  $('admin-panel').classList.add('hidden');
+  $('online-pause').classList.add('hidden');
+  $('scoreboard').classList.add('hidden');ON.tabDown=false;
+  $('ol-dead').classList.remove('on');
+  $('screen-online').classList.add('hidden');$('screen-robot').classList.add('hidden');
+  ON.lobbyOpen=false;ON.robotOpen=false;
+  showScreen(null);
+  const hud=$('hud');hud.classList.remove('hidden','robot','online');
+  halve: {
+    if(you.team==='robot')hud.classList.add('online','robot');else hud.classList.add('online');
+  }
+  G.state='playing';
+  if(you.team==='human'){
+    ON.mode='human';ON.kind='human';ON.myBid=0;ON.rb=null;ON.lastTot=undefined;ON.srvHp=100;ON.srvShield=50;ON.deadLeft=0;
+    resetPlayer();
+    player.hp=100;player.shield=50;player.emp=1;player.dead=false;
+    G.kills=0;G.elapsed=0;
+    camera.fov=S.fov;camera.updateProjectionMatrix();updScale();
+    const sp=m.spawn||{x:0,y:0,z:58,yaw:0};
+    olApplyHumanSpawn(sp,true);
+    banner('人类抵抗军 · 已部署','守住阵地 · 全员阵亡则退回第 1 波',3.2);
+    radio('指挥部','抵抗军,守住这里。机器大军一波比一波多,倒下 5 秒后会在室内重新部署。');
+  }else{
+    ON.mode='robot';ON.kind=you.kind==='drone'?'drone':'dog';ON.myBid=0;ON.lastTot=undefined;ON.deadLeft=0;
+    const sp=m.spawn||{x:0,y:0,z:0,bid:0};
+    ON.myBid=sp.bid|0;
+    ON.rb=olMkRb(ON.kind,sp.x,sp.y,sp.z);
+    const pe=olEnsureProxy(ON.kind==='drone'?1:0,ON.myBid,sp.x,sp.y,sp.z,ON.rb.yaw);
+    pe.ctrl=ON.pid;pe.pos.set(sp.x,sp.y,sp.z);pe._tp.set(sp.x,sp.y,sp.z);
+    olRobotHudStatic();
+    banner(ON.kind==='drone'?'黄蜂无人机 · 接入':'巡猎者机械狗 · 接入','左键攻击 · L 呼叫支援 · 被击毁后 3 秒从另一台机器复活',3.6);
+  }
+  lastT=performance.now();
+  if(!G.test)lockPointer();
+  updateLockHint();
+  olSendPos(true);
+}
+function olRobotHudStatic(){
+  const drone=ON.kind==='drone';
+  $('rb-name').textContent=drone?'黄蜂 · 无人机':'巡猎者 · 机械狗';
+  $('rb-keys').innerHTML=drone
+    ?'<b>WASD</b> 飞行 · <b>空格</b> 上升 · <b>C</b> 下降 · <b>左键</b> 射击 · <b>Shift</b> 加速 · <b>L</b> 呼叫支援 · <b>Tab</b> 统计'
+    :'<b>WASD</b> 移动 · <b>空格</b> 跳跃 · <b>左键</b> 扑击 · <b>Shift</b> 冲刺 · <b>L</b> 呼叫支援 · <b>Tab</b> 统计';
+  $('rb-armor-row').style.display=drone?'none':'';
+}
+
+// ---------------------------------------------------------------- 事件
+function olOnEv(m){
+  const e=m.e;
+  if(e==='spawn'){olOnEvSpawn(m);return;}
+  if(e==='killbot'){olOnKillBot(m);return;}
+  if(e==='killhuman'){olOnKillHuman(m);return;}
+  if(e==='fx'){olOnFx(m);return;}
+  if(e==='join'){olFeed(m.team==='robot'?'sys':'good',(m.team==='robot'?'机器大军接入：':'抵抗军加入：')+(m.name||'玩家'));return;}
+  if(e==='leave'){olFeed('sys',(m.name||'玩家')+' 离开了战场');return;}
+  if(e==='wave'){
+    ON.wave=m.n|0;ON.phase='wave';ON.phaseEnd=0;
+    olFeed('wave','第 '+m.n+' 波来袭 · 机械犬 '+m.dogs+' · 无人机 '+m.drones);
+    if(ON.mode==='human'||ON.mode==='robot')banner('第 '+m.n+' 波','机械犬 '+m.dogs+' · 无人机 '+m.drones,3.0);
+    if(ON.mode==='human')radio('指挥部','第 '+m.n+' 波来袭,机械犬 '+m.dogs+' 台、无人机 '+m.drones+' 架。守住!');
+    return;
+  }
+  if(e==='clear'){
+    ON.phase='rest';
+    olFeed('wave','第 '+m.n+' 波 · 全部机器已肃清');
+    if(ON.mode==='human'||ON.mode==='robot')banner('第 '+m.n+' 波已肃清','整备防线 · 下一波即将到来',2.8);
+    return;
+  }
+  if(e==='rest'){
+    ON.wave=m.next|0;ON.phase='rest';ON.phaseEnd=olServerNow()+(m.left||0);
+    if(m.next<=1){if(ON.mode==='human'||ON.mode==='robot')banner('准备迎战','第 1 波即将来袭',2.4);}
+    else olFeed('wave','第 '+m.next+' 波 · '+Math.round((m.left||0)/1000)+' 秒后抵达');
+    return;
+  }
+  if(e==='wipe'){
+    ON.phase='gameover';ON.phaseEnd=olServerNow()+3000;
+    olFeed('bad','人类抵抗军全灭 · 重置至第 1 波');
+    if(ON.mode==='human'||ON.mode==='robot')banner('人类全灭','抵抗失败 · 即将从第 1 波重新开始',3.0);
+    return;
+  }
+  if(e==='reset'){
+    ON.wave=1;
+    olFeed('sys','战场重置 · 回到第 1 波');
+    return;
+  }
+  if(e==='waiting'){
+    ON.phase='waiting';ON.wave=1;ON.phaseEnd=0;
+    if(ON.mode==='robot'&&ON.rb){
+      ON.rb.alive=false;ON.rb.deadWait=true;ON.rb.lungeT=0;ON.deadLeft=0;
+      $('ol-dead-t').textContent='等待人类加入';
+      $('ol-dead-s').textContent='抵抗军尚未进场 · 请稍候';
+      $('ol-dead').classList.add('on');
+    }
+    olFeed('sys','战场空闲 · 等待人类抵抗军加入');
+    return;
+  }
+  if(e==='sys'){olFeed('sys',m.msg||'');if(ON.adminMode)olAdminMsg(m.msg||'');return;}
+  if(e==='sigack'){hint(m.n>0?('信号已发出 · '+m.n+' 台机器响应包抄'):'信号已发出 · 附近没有可响应的机器');return;}
+  if(e==='kicked'){onlineKicked(m.reason||'你已被管理员移出战场');return;}
+}
+function olOnEvSpawn(m){
+  if(m.pid&&ON.mode==='robot'&&(m.pid|0)===ON.pid){
+    if(ON.rb&&ON.rb.alive&&ON.myBid===(m.bid|0))return; // 初始 joined 已建好
+    olRobotRespawn(m);
+    return;
+  }
+  if(m.bid){ // AI 机器 / 其他机器玩家
+    const e=olEnsureProxy(m.kind,m.bid,+m.x||0,+m.y||0,+m.z||0,m.yaw===undefined?Math.random()*TAU:+m.yaw);
+    e._tp.set(+m.x||0,+m.y||0,+m.z||0);
+    if(m.pid)e.ctrl=m.pid|0;
+  }
+}
+function olOnKillBot(m){
+  const e=ON.proxies.get(m.id|0);
+  const k=m.kind===0?'strider':'drone';
+  const pos=new THREE.Vector3(+m.x||0,(+m.y||0)+(k==='strider'?0.8:0),+m.z||0);
+  const isMe=(ON.mode==='robot'&&m.ctrl&&(m.ctrl|0)===ON.pid);
+  if(e){olRemoveProxy(e);ON.proxies.delete(m.id|0);}
+  if(!m.silent){try{explode(pos,k==='strider'?0.95:0.7);}catch(err){}}
+  if(isMe){olRobotDied(3);olFeed('bad','你的机体被击毁 · 3 秒后从另一台机器复活');return;}
+  const label=k==='strider'?'机械犬':'无人机';
+  if(ON.mode==='human'&&m.by&&(m.by|0)===ON.pid){
+    hitMarker('kill',true);if(typeof AU.kill==='function')AU.kill();
+    olFeed('you','你 击毁了'+label+' +100');return;
+  }
+  if(m.ctrl){const nm=ON.robotNames.get(m.ctrl)||'机器玩家';olFeed('good',nm+' 的'+label+' 被击毁');return;}
+  if(m.by){const nm=ON.humanNames.get(m.by)||'抵抗军';olFeed('good',nm+' 击毁了'+label);return;}
+}
+function olOnKillHuman(m){
+  const k=m.kind==='drone'?'无人机':'机械犬';
+  if(ON.mode==='human'&&(m.pid|0)===ON.pid){
+    olHumanDied(5);
+    if(m.by){const nm=ON.robotNames.get(m.by);if(nm)olFeed('bad',nm+' 击倒了你');}
+    return;
+  }
+  const hnm=ON.humanNames.get(m.pid)||'抵抗军';
+  if(ON.mode==='robot'&&m.by&&(m.by|0)===ON.pid){olFeed('you','你 击倒了 '+hnm+' +100');hint('击倒 '+hnm+' · +100');return;}
+  if(m.by){const rnm=ON.robotNames.get(m.by)||'机器';olFeed('bad',rnm+' 击倒了 '+hnm);}
+  else olFeed('bad',hnm+' 被'+k+'击倒');
+}
+function olBeam(a,b,r,g,bc,w){
+  const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,d=Math.hypot(dx,dy,dz);if(d<0.4)return;
+  const t=TRACERS[tracerI++%TRACERS.length];
+  t.on=true;t.ax=a.x;t.ay=a.y;t.az=a.z;t.dx=dx/d;t.dy=dy/d;t.dz=dz/d;t.len=d;t.head=Math.min(d,0.8);t.w=w||0.05;
+  t.col.setRGB(r,g,bc);
+}
+function olOnFx(m){
+  const a=_olV1.set(+m.x||0,+m.y||0,+m.z||0);
+  const b=_olV2.set(m.tx===undefined?a.x:+m.tx,m.ty===undefined?0:+m.ty,m.tz===undefined?a.z:+m.tz);
+  if(m.f==='lunge'){
+    olBeam(a,b,4.6,2.4,0.8,0.075);
+    sparks(b.x,b.y,b.z,0,0,0,m.hit?10:4,4.2,0xffb060);
+    const pe=ON.proxies.get(m.id|0);if(pe&&pe.kind==='strider')pe.lunge=0.34;
+    if(typeof AU.tele==='function'&&(m.ctrl|0)!==ON.pid&&a.distanceTo(camera.position)<34)AU.tele(a,false);
+  }else if(m.f==='bolt'){
+    olBeam(a,b,4.2,0.6,1.8,0.06);
+    sparks(b.x,b.y,b.z,0,0,0,m.hit?8:3,3.6,0xff5d8f);
+    if(typeof AU.eshot==='function'&&(m.ctrl|0)!==ON.pid&&a.distanceTo(camera.position)<34)AU.eshot(b,true);
+  }else if(m.f==='sig'){
+    const g=groundAt(a.x,a.z,0.3,a.y);
+    try{shock(a.x,g+0.05,a.z,15,0.65,0.9);}catch(err){}
+    sparks(a.x,a.y,a.z,0,1,0,26,7,0xffb020);
+    if((m.ctrl|0)===ON.pid)hint('信号已发出 · 周围的机器正在响应');
+  }
+}
+
+// ---------------------------------------------------------------- 帧数据
+function olOnFrame(f){
+  ON.frameN++;
+  if(f.now)ON.skew=(+f.now)-Date.now();
+  ON.wave=f.w|0;ON.phase=f.ph||ON.phase;ON.phaseEnd=f.end||0;
+  // 人类位置表(机器玩家瞄准 / 雷达 / 头像)
+  const hPos=new Map();
+  const hs=f.h||[];
+  for(const h of hs)hPos.set(h[0],{x:h[1],y:h[2],z:h[3],yaw:h[4],hp:h[5],shield:h[6]});
+  ON.hPos=hPos;
+  // 自己(人类): 同步生命/护盾 + 受伤反馈 + 阵亡检测
+  if(ON.mode==='human'&&ON.pid){
+    const me=hPos.get(ON.pid);
+    if(me){
+      ON.srvHp=me.hp;ON.srvShield=me.shield;
+      if(!player.dead){
+        const tot=me.hp+me.shield;
+        if(ON.lastTot!==undefined&&tot<ON.lastTot-0.6){
+          const dmg=ON.lastTot-tot;
+          if(typeof AU.hurt==='function')AU.hurt();
+          dmgFlash=Math.min(1,dmgFlash+clamp(0.22+dmg/90,0.22,0.72));
+          const nb=olNearestBot(player.pos);if(nb)showDmgDir(nb);
+          player.lastHurt=0;player.shake=Math.max(player.shake,0.35);
+        }
+        ON.lastTot=tot;
+      }
+    }else{
+      const rsp=f.rsp||[];
+      for(const r of rsp)if(r[0]===ON.pid&&!player.dead)olHumanDied(Math.max(0.1,(r[1]||0)/1000));
+    }
+  }
+  // 机器代理
+  const seen=new Set();
+  const bs=f.b||[];
+  for(const b of bs){
+    const bid=b[0]|0;seen.add(bid);
+    const e=olEnsureProxy(b[1],bid,b[2],b[3],b[4],b[5]);
+    e._tp.set(b[2],b[3],b[4]);e._tyaw=b[5];e._net=true;
+    e.hp=b[6];e.maxHp=e.kind==='drone'?60:150;e.armor=b[7];e.ctrl=b[8]|0;
+    if(e.kind==='strider'){
+      const arm=e.armor>0;
+      if(e._armored!==arm){e._armored=arm;if(e.parts&&e.parts.plates)for(const p of e.parts.plates)p.visible=arm;if(e.parts&&e.parts.core)e.parts.core.visible=!arm;}
+    }
+    e._seen=ON.timeNow;
+  }
+  for(const [bid,e] of [...ON.proxies]){if(seen.has(bid))continue;olRemoveProxy(e);ON.proxies.delete(bid);}
+  // 人类头像
+  olSyncAvatars(hs);
+  if(ON.tabDown){ON.sbT-=0.1;if(ON.sbT<=0){ON.sbT=0.25;olRenderScoreboard();}}
+}
+function olNearestBot(pos){
+  let best=null,bd=1e9;
+  for(const e of ON.proxies.values()){if(!e.alive)continue;const d=e.pos.distanceToSquared(pos);if(d<bd){bd=d;best=e.pos;}}
+  return best;
+}
+function olSyncAvatars(hs){
+  const seen=new Set();
+  for(const h of hs){
+    const pid=h[0]|0;
+    if(ON.mode==='human'&&pid===ON.pid)continue;
+    seen.add(pid);
+    const a=olEnsureAvatar(pid);
+    a.tx=h[1];a.ty=h[2];a.tz=h[3];a.tyaw=h[4];
+    if(!a.init){a.init=true;a.pos.set(a.tx,a.ty,a.tz);a.g.position.copy(a.pos);a.yaw=a.tyaw;a.g.rotation.y=a.tyaw+Math.PI;}
+    a.hp=h[5];a.shield=h[6];a.seen=ON.timeNow;
+  }
+  for(const [pid,a] of [...ON.avatars]){if(!seen.has(pid)){olRemoveAvatar(a);ON.avatars.delete(pid);}}
+}
+
+// ---------------------------------------------------------------- 代理 / 名字标签 / 头像
+function olEnsureProxy(kindIn,bid,x,y,z,yaw){
+  bid=bid|0;
+  let e=ON.proxies.get(bid);if(e)return e;
+  const isDrone=(kindIn===1||kindIn==='drone'||kindIn==='drone_');
+  const kind=isDrone?'drone':'strider';
+  const m=isDrone?buildDrone():buildStrider();
+  m.g.position.set(x,y,z);m.g.rotation.y=yaw||0;
+  scene.add(m.g);
+  e={kind,mesh:m.g,parts:m,eyeMat:m.eyeMat,bar:m.bar,fg:m.fg,
+    pos:new THREE.Vector3(x,y,z),vel:new THREE.Vector3(),yaw:yaw||0,
+    hp:isDrone?60:150,maxHp:isDrone?60:150,armor:isDrone?0:60,alive:true,alerted:true,seenT:0,
+    lastSeen:new THREE.Vector3(x,y,z),stun:0,spin:false,seed:Math.random()*10,barT:0,lunge:0,lungeCD:0,lungeHit:false,
+    tele:0,burst:0,burstT:0,strafe:Math.random()<0.5?-1:1,strafeT:0,bid,ctrl:0,online:true,
+    _tp:new THREE.Vector3(x,y,z),_tyaw:yaw||0,_armored:!isDrone,_nameSprite:null,_name:'',_seen:0,_net:false,
+    hit:isDrone?hitDrone:hitStrider,damage:olHumanHit};
+  ENEMIES.push(e);ON.proxies.set(bid,e);
+  return e;
+}
+function olRemoveProxy(e){
+  if(!e)return;
+  if(e.mesh&&e.mesh.parent)e.mesh.parent.remove(e.mesh);
+  const i=ENEMIES.indexOf(e);if(i>=0)ENEMIES.splice(i,1);
+  if(e._nameSprite&&e._nameSprite.material)e._nameSprite.material.dispose();
+  e.alive=false;
+}
+function olClearProxies(){
+  for(const e of [...ON.proxies.values()])olRemoveProxy(e);
+  ON.proxies.clear();
+}
+function olHumanHit(e,dmg,zone,pt){
+  if(ON.active&&ON.mode==='human'){
+    if(pt){try{sparks(pt.x,pt.y,pt.z,0,1,0,(zone==='core'||zone==='head'||zone==='rotor')?8:4,3.4,(zone==='core'||zone==='head')?0xff4040:0xffc070);}catch(err){}}
+    e.barT=2.2;
+    olSend({t:'hit',id:e.bid,dmg:Math.round(dmg*10)/10,zone:zone||'body'});
+    return (zone==='core'||zone==='head'||zone==='rotor')?'crit':'hit';
+  }
+  return 'hit';
+}
+function olNameSprite(name,color,y){
+  const key=color+'|'+name;
+  let tx=ON.nameTex.get(key);
+  if(!tx){
+    const c=cvs(384,96),x=c.getContext('2d');
+    let fs=42;x.font='bold '+fs+'px "Microsoft YaHei","PingFang SC",sans-serif';
+    const w=x.measureText(name).width;
+    if(w>352){fs=Math.max(14,Math.floor(fs*352/w));x.font='bold '+fs+'px "Microsoft YaHei","PingFang SC",sans-serif';}
+    x.textAlign='center';x.textBaseline='middle';
+    x.lineWidth=8;x.strokeStyle='rgba(4,12,22,0.86)';x.strokeText(name,192,50);
+    x.fillStyle=color;x.fillText(name,192,50);
+    tx=tex(c,{aniso:4});ON.nameTex.set(key,tx);
+  }
+  const mat=new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false,depthTest:true});
+  const sp=new THREE.Sprite(mat);sp.scale.set(3.0,0.75,1);sp.position.set(0,y,0);sp.renderOrder=7;
+  return sp;
+}
+function olUpdateNameLabels(){
+  for(const a of ON.avatars.values()){
+    const nm=ON.humanNames.get(a.pid);
+    if(nm&&a.labelName!==nm){
+      a.labelName=nm;
+      if(a.label){a.g.remove(a.label);if(a.label.material)a.label.material.dispose();}
+      a.label=olNameSprite(nm,'#6fe3ff',2.25);a.g.add(a.label);
+    }
+  }
+  for(const e of ON.proxies.values()){
+    const own=(ON.mode==='robot'&&e.ctrl&&e.ctrl===ON.pid);
+    const nm=e.ctrl&&!own?ON.robotNames.get(e.ctrl):null;
+    if(!nm){
+      if(e._nameSprite){e.mesh.remove(e._nameSprite);if(e._nameSprite.material)e._nameSprite.material.dispose();e._nameSprite=null;e._name='';}
+      continue;
+    }
+    if(e._name===nm)continue;
+    if(e._nameSprite){e.mesh.remove(e._nameSprite);if(e._nameSprite.material)e._nameSprite.material.dispose();}
+    e._name=nm;e._nameSprite=olNameSprite(nm,'#ff9ed0',e.kind==='drone'?0.72:2.05);e.mesh.add(e._nameSprite);
+  }
+}
+function olAvatarMats(){
+  if(ON.avMats)return ON.avMats;
+  ON.avMats={
+    suit:new THREE.MeshStandardMaterial({color:hdr(0x33475c,1),roughness:0.62,metalness:0.25,envMapIntensity:0.5}),
+    dark:new THREE.MeshStandardMaterial({color:hdr(0x141c26,1),roughness:0.6,metalness:0.45}),
+    glow:new THREE.MeshBasicMaterial({color:hdr(0x35e0ff,2.2)}),
+    glow2:new THREE.MeshBasicMaterial({color:hdr(0xffb020,2.0)})
+  };
+  return ON.avMats;
+}
+function olEnsureAvatar(pid){
+  pid=pid|0;
+  let a=ON.avatars.get(pid);if(a)return a;
+  const A=olAvatarMats(),g=new THREE.Group();
+  const add=(mat,x,y,z,sx,sy,sz)=>{const m=new THREE.Mesh(GEO.box,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);g.add(m);return m;};
+  add(A.suit,-0.13,0.43,0,0.17,0.84,0.21);add(A.suit,0.13,0.43,0,0.17,0.84,0.21);
+  add(A.dark,0,0.84,0,0.50,0.10,0.30);
+  add(A.suit,0,1.11,0,0.48,0.60,0.28);
+  add(A.dark,0,1.11,-0.20,0.34,0.44,0.16);
+  add(A.glow,0,1.25,0.148,0.30,0.07,0.02);
+  add(A.glow2,0.155,1.02,0.148,0.08,0.16,0.02);
+  add(A.dark,-0.33,1.30,0,0.16,0.16,0.24);add(A.dark,0.33,1.30,0,0.16,0.16,0.24);
+  add(A.suit,-0.38,1.03,0.05,0.13,0.50,0.15);add(A.suit,0.38,1.03,0.05,0.13,0.50,0.15);
+  add(A.dark,0,1.58,0,0.27,0.27,0.27);
+  add(A.glow,0,1.60,0.142,0.21,0.06,0.02);
+  add(A.dark,0.14,1.10,0.30,0.08,0.12,0.58);
+  add(A.glow2,0.14,1.14,0.50,0.05,0.04,0.14);
+  const label=olNameSprite(ON.humanNames.get(pid)||'抵抗军','#6fe3ff',2.25);
+  g.add(label);
+  scene.add(g);
+  a={pid,g,label,labelName:ON.humanNames.get(pid)||'',pos:new THREE.Vector3(),tx:0,ty:0,tz:0,tyaw:0,yaw:0,walk:0,init:false,seen:0,_ox:undefined,_oz:undefined};
+  ON.avatars.set(pid,a);return a;
+}
+function olRemoveAvatar(a){
+  if(!a)return;
+  if(a.g&&a.g.parent)a.g.parent.remove(a.g);
+  if(a.label&&a.label.material)a.label.material.dispose();
+}
+function olClearAvatars(){
+  for(const a of ON.avatars.values())olRemoveAvatar(a);
+  ON.avatars.clear();
+}
+
+// ---------------------------------------------------------------- 人类出生 / 阵亡
+function olApplyHumanSpawn(m,initial){
+  const p=player;
+  p.pos.set(+m.x||0,+m.y||0,+m.z||0);p.vel.set(0,0,0);p.yaw=+m.yaw||0;p.pitch=0;p.kick=0;p.h=1.7;
+  p.dead=false;p.onGround=true;p.ladder=null;p.mantle=null;p.ladderCool=0;p.ladderHold=false;p.viewOff=0;
+  p.lastHurt=99;p.emp=1;p.hp=100;p.shield=50;p.adsT=0;p.speed=0;p.bob=0;p.bobAmp=0;p.shake=0;p.fireHeld=false;
+  for(const st of WS){st.reload=0;st.cool=0;st.bloom=0;}
+  WS[0].mag=WEAPONS[0].mag;WS[0].reserve=WEAPONS[0].reserve;
+  WS[1].mag=WEAPONS[1].mag;WS[1].reserve=Infinity;
+  curW=0;if(typeof gunVis==='function')gunVis();
+  mouse.fire=false;mouse.ads=false;mouse.dx=0;mouse.dy=0;dmgFlash=0;
+  ON.lastTot=undefined;ON.srvHp=100;ON.srvShield=50;ON.deadLeft=0;ON.posT=0;
+  $('ol-dead').classList.remove('on');
+  if(camera.fov!==S.fov){camera.fov=S.fov;camera.updateProjectionMatrix();updScale();}
+  camera.position.set(p.pos.x,p.pos.y+p.h-0.12,p.pos.z);camera.rotation.set(0,p.yaw,0);camera.updateMatrixWorld(true);
+  VM.visible=true;
+  if(!initial){lastT=performance.now();if(!G.test)lockPointer();}
+  olSendPos(true);
+}
+function olOnDirectSpawn(m){
+  if(ON.mode!=='human'||!ON.active)return;
+  if(m.respawn||m.reset){
+    olApplyHumanSpawn(m,false);
+    if(m.reset)banner('重新部署','回到第 1 波防线',2.6);else hint('已在新的室内出生点重新部署');
+  }
+}
+function olHumanDied(sec){
+  if(ON.mode!=='human'||player.dead)return;
+  ON.deadLeft=Math.max(0.1,sec===undefined?5:sec);
+  ON.lastTot=undefined;
+  player.dead=true;player.hp=0;player.shield=0;player.vel.set(0,0,0);player.ladder=null;player.mantle=null;player.adsT=0;
+  mouse.fire=false;mouse.ads=false;
+  VM.visible=false;setPrompt(null);
+  $('ol-dead-t').textContent='你已阵亡';
+  $('ol-dead-s').textContent=ON.deadLeft.toFixed(1)+' 秒后随机重生';
+  $('ol-dead').classList.add('on');
+  if(typeof AU.lose==='function')AU.lose();
+}
+
+// ---------------------------------------------------------------- 机器玩家
+function olMkRb(kind,x,y,z){
+  const cy=Math.atan2(x,z)||0;
+  const drone=kind==='drone';
+  return {kind,pos:new THREE.Vector3(x,y,z),vel:new THREE.Vector3(),
+    yaw:cy+Math.PI,camYaw:cy,camPitch:drone?-0.12:-0.16,onGround:!drone,
+    hp:drone?60:150,maxHp:drone?60:150,armor:drone?0:60,alive:true,
+    lungeT:0,lungeDX:0,lungeDZ:0,lungeCD:1.6,atkCD:2.4,sigCD:0,walk:0,
+    jumpHeld:false,fireHeld:false,deadWait:false};
+}
+function olRobotDied(sec){
+  const rb=ON.rb;if(!rb||!rb.alive)return;
+  rb.alive=false;rb.deadWait=false;rb.lungeT=0;rb.deadLeft=Math.max(0.1,sec||3);
+  ON.deadLeft=rb.deadLeft;
+  const e=ON.proxies.get(ON.myBid);if(e)e.mesh.visible=false;
+  mouse.fire=false;mouse.ads=false;
+  $('ol-dead-t').textContent='机体被击毁';
+  $('ol-dead-s').textContent=ON.deadLeft.toFixed(1)+' 秒后从另一台机器复活';
+  $('ol-dead').classList.add('on');
+}
+function olRobotRespawn(m){
+  const kind=(m.kind===1||m.kind==='drone')?'drone':'dog';
+  ON.kind=kind;ON.myBid=m.bid|0;ON.deadLeft=0;
+  for(const [bid,e] of [...ON.proxies]){if(e.ctrl===ON.pid&&bid!==ON.myBid){olRemoveProxy(e);ON.proxies.delete(bid);}}
+  ON.rb=olMkRb(kind,+m.x||0,+m.y||0,+m.z||0);
+  const e=olEnsureProxy(kind==='drone'?1:0,ON.myBid,+m.x||0,+m.y||0,+m.z||0,ON.rb.yaw);
+  e.ctrl=ON.pid;e.pos.set(+m.x||0,+m.y||0,+m.z||0);e._tp.copy(e.pos);e.hp=kind==='drone'?60:150;e.armor=kind==='drone'?0:60;
+  olRobotHudStatic();
+  $('ol-dead').classList.remove('on');
+  hint('已接入新机体 · 继续作战');
+  ON.posT=0;
+  lastT=performance.now();
+  olSendPos(true);
+}
+function olRobotCam(rb){
+  if(rb.kind==='drone'){
+    camera.position.copy(rb.pos);
+  }else{
+    const cp=rb.camPitch,cy=rb.camYaw;
+    const fx=-Math.sin(cy)*Math.cos(cp),fy=Math.sin(cp),fz=-Math.cos(cy)*Math.cos(cp);
+    const dist=5.6;
+    let cx=rb.pos.x-fx*dist,cyy=rb.pos.y+1.0-fy*dist+0.35,cz=rb.pos.z-fz*dist;
+    const g=groundAt(cx,cz,0.3,rb.pos.y+1.6);
+    if(cyy<g+0.35)cyy=g+0.35;
+    camera.position.set(cx,cyy,cz);
+  }
+  camera.rotation.set(rb.camPitch,rb.camYaw,0);
+  if(camera.fov!==S.fov){camera.fov=S.fov;camera.updateProjectionMatrix();updScale();}
+  camera.updateMatrixWorld(true);
+}
+function olRobotTick(dt){
+  const rb=ON.rb;if(!rb)return;
+  if(rb.sigCD>0)rb.sigCD-=dt;
+  if(rb.atkCD>0)rb.atkCD-=dt;
+  if(rb.lungeCD>0)rb.lungeCD-=dt;
+  if(!rb.alive){
+    ON.deadLeft=Math.max(0,(ON.deadLeft||0)-dt);rb.deadLeft=ON.deadLeft;
+    const t=$('ol-dead-t'),s=$('ol-dead-s');
+    if(rb.deadWait){if(t)t.textContent='等待人类加入';if(s)s.textContent='抵抗军尚未进场 · 请稍候';}
+    else{if(t)t.textContent='机体被击毁';if(s)s.textContent=ON.deadLeft>0?(ON.deadLeft.toFixed(1)+' 秒后从另一台机器复活'):'正在接入另一台机器…';}
+    mouse.fire=false;mouse.ads=false;mouse.dx=0;mouse.dy=0;
+    olRobotCam(rb);
+    return;
+  }
+  const sens=0.0021*clamp(S.sens,0.02,8);
+  rb.camYaw-=mouse.dx*sens;
+  rb.camPitch=clamp(rb.camPitch-mouse.dy*sens,rb.kind==='drone'?-1.25:-0.95,1.15);
+  mouse.dx=0;mouse.dy=0;
+  const cy=rb.camYaw;
+  const fi=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
+  const si=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+  const sprint=!!(keys.ShiftLeft||keys.ShiftRight);
+  const fireNow=!!mouse.fire,fireEdge=fireNow&&!rb.fireHeld;
+  let l=Math.hypot(fi,si),ff=fi,ss=si;if(l>0){ff/=l;ss/=l;}
+  const fwx=-Math.sin(cy),fwz=-Math.cos(cy),rx=Math.cos(cy),rz=-Math.sin(cy);
+  if(rb.kind==='dog'){
+    const jump=!!keys.Space,jumpEdge=jump&&!rb.jumpHeld;
+    const sp=sprint?10.4:7.2;
+    if(rb.lungeT>0){
+      rb.lungeT-=dt;
+      rb.vel.x=rb.lungeDX*11.5;rb.vel.z=rb.lungeDZ*11.5;rb.vel.y-=21*dt;
+      rb.yaw=angLerp(rb.yaw,Math.atan2(rb.lungeDX,rb.lungeDZ),clamp(22*dt,0,1));
+    }else{
+      const wx=(fwx*ff+rx*ss)*sp,wz=(fwz*ff+rz*ss)*sp,acc=rb.onGround?16:4.5;
+      rb.vel.x=lerp(rb.vel.x,wx,clamp(acc*dt,0,1));rb.vel.z=lerp(rb.vel.z,wz,clamp(acc*dt,0,1));
+      if(jumpEdge&&rb.onGround){rb.vel.y=7.4;rb.onGround=false;}
+      rb.vel.y-=21*dt;
+    }
+    rb.pos.x+=rb.vel.x*dt;rb.pos.z+=rb.vel.z*dt;clampPlay(rb.pos);
+    collideXZ(rb.pos,0.46,0.95,rb.vel);
+    rb.pos.y+=rb.vel.y*dt;
+    const c=ceilAt(rb.pos.x,rb.pos.z,0.46,rb.pos.y+0.6);
+    if(rb.vel.y>0&&rb.pos.y+0.95>c){rb.pos.y=c-0.95;rb.vel.y=0;}
+    const g=groundAt(rb.pos.x,rb.pos.z,0.46,rb.pos.y);
+    if(rb.pos.y<=g){rb.pos.y=g;rb.vel.y=0;rb.onGround=true;}
+    else if(rb.onGround&&rb.pos.y-g<0.5&&rb.vel.y<=0){rb.pos.y=g;rb.vel.y=0;}
+    else rb.onGround=false;
+    const hs=Math.hypot(rb.vel.x,rb.vel.z);rb.walk+=hs*dt;
+    if(rb.lungeT<=0){
+      if(hs>0.5)rb.yaw=angLerp(rb.yaw,Math.atan2(rb.vel.x,rb.vel.z),clamp(12*dt,0,1));
+      else rb.yaw=angLerp(rb.yaw,cy+Math.PI,clamp(7*dt,0,1));
+    }
+    if(fireEdge&&rb.lungeCD<=0&&rb.lungeT<=0){
+      rb.lungeCD=2.4;rb.lungeT=0.34;rb.lungeDX=fwx;rb.lungeDZ=fwz;
+      let tgt=0,best=1e9;
+      for(const [pid,h] of ON.hPos){
+        const dx=h.x-rb.pos.x,dz=h.z-rb.pos.z,dy=h.y-rb.pos.y,dh=Math.hypot(dx,dz);
+        if(dh>3.65||Math.abs(dy)>2.45)continue;
+        const dot=dh>0.05?(dx*fwx+dz*fwz)/dh:1;if(dot<0.5)continue;
+        if(dh<best){best=dh;tgt=pid|0;}
+      }
+      olSend({t:'atk',target:tgt,x:+(rb.pos.x+fwx*2.4).toFixed(2),y:+(rb.pos.y+0.8).toFixed(2),z:+(rb.pos.z+fwz*2.4).toFixed(2)});
+      const own=ON.proxies.get(ON.myBid);if(own)own.lunge=0.34;
+      if(typeof AU.tele==='function')AU.tele(rb.pos,false);
+    }
+    rb.jumpHeld=jump;
+  }else{
+    const sp=sprint?16.5:10.8;
+    const wx=(fwx*ff+rx*ss)*sp,wz=(fwz*ff+rz*ss)*sp;
+    const wy=((keys.Space?1:0)-((keys.KeyC||keys.ControlLeft)?1:0))*sp*0.8;
+    rb.vel.x=lerp(rb.vel.x,wx,clamp(5.5*dt,0,1));rb.vel.z=lerp(rb.vel.z,wz,clamp(5.5*dt,0,1));rb.vel.y=lerp(rb.vel.y,wy,clamp(5.5*dt,0,1));
+    rb.pos.x+=rb.vel.x*dt;rb.pos.z+=rb.vel.z*dt;rb.pos.y+=rb.vel.y*dt;
+    rb.pos.x=clamp(rb.pos.x,-150,150);rb.pos.z=clamp(rb.pos.z,-150,150);
+    collideXZ(rb.pos,0.55,0.55,rb.vel);
+    rb.pos.y=clamp(rb.pos.y,1.4,32);
+    rb.yaw=angLerp(rb.yaw,cy+Math.PI,clamp(10*dt,0,1));
+    rb.onGround=false;
+    if(fireEdge&&rb.atkCD<=0){
+      rb.atkCD=0.95;
+      const cp=rb.camPitch;
+      const dx0=-Math.sin(cy)*Math.cos(cp),dy0=Math.sin(cp),dz0=-Math.cos(cy)*Math.cos(cp);
+      let tgt=0,bestDot=0.982;
+      for(const [pid,h] of ON.hPos){
+        const dx=h.x-rb.pos.x,dy=(h.y+1.15)-rb.pos.y,dz=h.z-rb.pos.z,d=Math.hypot(dx,dy,dz);
+        if(d<1||d>44)continue;
+        const dot=(dx*dx0+dy*dy0+dz*dz0)/d;
+        if(dot<bestDot)continue;
+        if(Math.hypot(dx,dz)>25.5)continue;
+        if(!los(rb.pos.x,rb.pos.y,rb.pos.z,h.x,h.y+1.15,h.z))continue;
+        bestDot=dot;tgt=pid|0;
+      }
+      const ax=rb.pos.x+dx0*26,ay=rb.pos.y+dy0*26,az=rb.pos.z+dz0*26;
+      olSend({t:'atk',target:tgt,x:+ax.toFixed(2),y:+ay.toFixed(2),z:+az.toFixed(2)});
+      if(typeof AU.eshot==='function')AU.eshot(rb.pos,true);
+    }
+  }
+  rb.fireHeld=fireNow;
+  olRobotCam(rb);
+}
+function olRobotHud(dt){
+  const rb=ON.rb;if(!rb)return;
+  const hp=clamp(rb.hp/(rb.maxHp||150),0,1);
+  $('rb-fill').style.width=(hp*100).toFixed(1)+'%';$('rb-hp').textContent=Math.max(0,Math.round(rb.hp));
+  if(rb.kind!=='drone'){
+    $('rb-armor-row').style.display='';
+    $('rb-afill').style.width=(clamp(rb.armor/60,0,1)*100).toFixed(1)+'%';$('rb-armor').textContent=Math.max(0,Math.round(rb.armor));
+  }else $('rb-armor-row').style.display='none';
+  const m=ON.roster;if(m){for(const r of m.robots){if(r.id===ON.pid){$('rb-kills').textContent=r.kills;$('rb-deaths').textContent=r.deaths;break;}}}
+  const sg=$('rb-sig');
+  if(rb.sigCD>0){sg.textContent=rb.sigCD.toFixed(1)+'s';sg.className='cd';}
+  else{sg.textContent='就绪 (L)';sg.className='ok';}
+}
+function olTrySignal(){
+  if(!ON.active||ON.mode!=='robot'||ON.paused||G.state!=='playing')return;
+  const rb=ON.rb;if(!rb||!rb.alive)return;
+  if(rb.sigCD>0){hint('信号冷却中 '+rb.sigCD.toFixed(1)+' 秒');return;}
+  if(!ON.connected){hint('连接断开 · 信号无法发出');return;}
+  rb.sigCD=4;
+  olSend({t:'sig'});
+  hint('正在呼叫周围机器…');
+}
+
+// ---------------------------------------------------------------- 场景动画(代理 / 头像)
+function olAnimWorld(dt){
+  const cp=camera.position;
+  camera.getWorldDirection(_olDir);
+  for(const e of ON.proxies.values()){
+    if(!e.alive)continue;
+    const own=(ON.mode==='robot'&&e.bid===ON.myBid&&ON.rb);
+    if(own){
+      const rb=ON.rb;
+      e.pos.copy(rb.pos);e.yaw=rb.yaw;e.vel.copy(rb.vel);
+      e.hp=rb.hp;e.armor=rb.armor;e.maxHp=rb.maxHp;
+      e.mesh.visible=rb.alive&&rb.kind!=='drone';
+      if(rb.kind!=='drone'&&rb.lungeT>0)e.lunge=Math.max(e.lunge||0,rb.lungeT);
+    }else{
+      const k=1-Math.exp(-14*dt);
+      const ox=e.pos.x,oy=e.pos.y,oz=e.pos.z;
+      e.pos.x=lerp(e.pos.x,e._tp.x,k);e.pos.y=lerp(e.pos.y,e._tp.y,k);e.pos.z=lerp(e.pos.z,e._tp.z,k);
+      e.vel.set((e.pos.x-ox)/dt,(e.pos.y-oy)/dt,(e.pos.z-oz)/dt);
+      e.yaw=angLerp(e.yaw,e._tyaw,1-Math.exp(-11*dt));
+      e.mesh.visible=true;
+    }
+    e.mesh.position.copy(e.pos);
+    if(e.kind==='drone'){
+      const fw=e.vel.x*Math.sin(e.yaw)+e.vel.z*Math.cos(e.yaw),lw=e.vel.x*Math.cos(e.yaw)-e.vel.z*Math.sin(e.yaw);
+      e.mesh.rotation.set(clamp(fw*0.025,-0.3,0.3),e.yaw,clamp(-lw*0.03,-0.35,0.35));
+      if(own){_olV3.copy(cp).addScaledVector(_olDir,24);animateDrone(e,dt,_olV3,_olV3.y);}
+      else animateDrone(e,dt,cp,cp.y);
+    }else{
+      e.mesh.rotation.set(0,e.yaw,0);
+      animateStrider(e,dt,cp,cp.y);
+    }
+    if(own){e.bar.visible=false;}
+    else if(e.barT>0){
+      e.barT-=dt;e.bar.visible=true;
+      const f=clamp(e.hp/e.maxHp,0.001,1);e.fg.scale.x=0.8*f;e.fg.position.x=-0.4*(1-f);
+      e.bar.rotation.y=camera.rotation.y-e.mesh.rotation.y;
+    }else e.bar.visible=false;
+  }
+  // 人类头像
+  for(const a of ON.avatars.values()){
+    const k=1-Math.exp(-16*dt);
+    if(Math.hypot(a.pos.x-a.tx,a.pos.z-a.tz)>18||Math.abs(a.pos.y-a.ty)>6){a.pos.set(a.tx,a.ty,a.tz);}
+    else{a.pos.x=lerp(a.pos.x,a.tx,k);a.pos.y=lerp(a.pos.y,a.ty,k);a.pos.z=lerp(a.pos.z,a.tz,k);}
+    const ox=a._ox===undefined?a.pos.x:a._ox,oz=a._oz===undefined?a.pos.z:a._oz;
+    const sp=dt>1e-4?Math.hypot(a.pos.x-ox,a.pos.z-oz)/dt:0;
+    a._ox=a.pos.x;a._oz=a.pos.z;
+    a.walk+=sp*dt*2.0;
+    a.yaw=angLerp(a.yaw,a.tyaw,1-Math.exp(-14*dt));
+    a.g.position.set(a.pos.x,a.pos.y+Math.abs(Math.sin(a.walk))*0.035*clamp(sp/4,0,1),a.pos.z);
+    a.g.rotation.set(0,a.yaw+Math.PI,Math.sin(a.walk)*0.025*clamp(sp/4,0,1));
+  }
+}
+
+// ---------------------------------------------------------------- 人类 / 通用 HUD
+function olHumanHud(dt){
+  const p=player;
+  $('shield-fill').style.width=(clamp(p.shield/p.maxShield,0,1)*100).toFixed(1)+'%';$('shield-num').textContent=Math.ceil(p.shield);
+  $('hp-fill').style.width=(clamp(p.hp/p.maxHp,0,1)*100).toFixed(1)+'%';$('hp-num').textContent=Math.ceil(p.hp);$('hp-bar').classList.toggle('low',p.hp<35);
+  $('lowhp').style.opacity=p.dead?'0':(clamp((40-p.hp)/40,0,1)*0.85*(0.75+0.25*Math.sin(G.time*6))).toFixed(3);
+  const w=WEAPONS[curW],st=WS[curW],isS=curW===2&&typeof saber!=='undefined';
+  $('weapon-name').textContent=isS?(w.name+(saber.on?' · '+SABER_LABEL[clamp(saber.gear|0,0,2)]:' · 能量耗尽')):(w.name+(st.reload>0?' · 换弹中':''));
+  $('ammo-mag').textContent=st.mag;$('ammo-mag').classList.toggle('low',st.mag<=Math.ceil(w.mag*0.25));
+  $('ammo-res').textContent=st.reserve===Infinity?'∞':st.reserve;
+  $('ammo').classList.toggle('hidden',isS);$('saber-hud').classList.toggle('hidden',!isS);
+  if(isS){
+    const e=clamp(saber.energy/SABER_MAX,0,1);
+    $('saber-fill').style.width=(e*100).toFixed(1)+'%';$('saber-num').textContent=Math.ceil(saber.energy);
+    $('saber-bar').classList.toggle('low',saber.energy<15);
+    $('saber-gear').textContent=SABER_LABEL[clamp(saber.gear|0,0,2)];
+    $('saber-hud').classList.toggle('dead',!saber.on);
+  }
+  $('emp-fill').style.width=(p.emp*100).toFixed(1)+'%';$('emp').classList.toggle('ready',p.emp>=1);
+  $('slot-0').classList.toggle('on',curW===0);$('slot-1').classList.toggle('on',curW===1);
+  $('slot-2').classList.toggle('hidden',!(typeof saber!=='undefined'&&saber.owned));$('slot-2').classList.toggle('on',curW===2);
+  const ads=p.adsT;$('xhair').style.opacity=p.dead?'0':(1-ads).toFixed(2);
+  const ang=w.spread+st.bloom*(1-ads*0.65)+(p.onGround?0:0.02),gap=Math.round(Math.tan(ang)*innerHeight*0.5/Math.tan(S.fov*DEG/2));
+  XH.t.style.transform='translateY('+(-(gap+9))+'px)';XH.b.style.transform='translateY('+gap+'px)';
+  XH.l.style.transform='translateX('+(-(gap+9))+'px)';XH.r.style.transform='translateX('+gap+'px)';
+}
+function olUpdateTop(){
+  if(!ON.roster||!ON.active)return;
+  const m=ON.roster,ph=ON.phase;
+  $('ol-wave').textContent=ON.wave;
+  const pe=$('ol-phase');
+  pe.textContent=olPhaseName(ph,ON.wave);
+  pe.className='ol-phase'+(ph==='wave'||ph==='gameover'?' hot':ph==='rest'?' warm':ph==='waiting'?' wait':'');
+  let alive=0;for(const h of m.humans)if(h.alive)alive++;
+  $('ol-halive').textContent=alive;$('ol-htotal').textContent=m.humans.length;
+  $('ol-bd').textContent=m.bots.d;$('ol-bu').textContent=m.bots.u;
+  $('ol-online').textContent=m.online||0;
+}
+function olCommonHud(dt){
+  if(hitT>0){hitT-=dt;if(hitT<=0)$('hitm').style.opacity=0;}
+  for(const d of DMG_DIR){
+    if(d.t<=0){if(d.on){d.on=false;d.el.style.opacity=0;}continue;}
+    d.t-=dt;d.on=true;
+    const dx=d.x-player.pos.x,dz=d.z-player.pos.z,f=dx*-Math.sin(player.yaw)+dz*-Math.cos(player.yaw),r=dx*Math.cos(player.yaw)+dz*-Math.sin(player.yaw);
+    d.el.style.opacity=clamp(d.t/0.5,0,1).toFixed(2);d.el.style.transform='rotate('+(Math.atan2(r,f)*180/Math.PI).toFixed(1)+'deg)';
+  }
+  if(ON.mode==='human'){
+    if(radioT>0){radioT-=dt;if(radioT<=0)$('radio').classList.remove('on');}
+    else if(radioQ.length){const r=radioQ.shift();$('radio').innerHTML='<em>'+olEsc(r.who)+'</em>'+olEsc(r.text);$('radio').classList.add('on');radioT=r.dur;}
+  }
+  if(hintT>0){hintT-=dt;if(hintT<=0)$('hint').classList.remove('on');}
+  if(bannerT>0){bannerT-=dt;if(bannerT<=0)$('banner').classList.remove('on');}
+  ON.topT-=dt;
+  if(ON.topT<=0){ON.topT=0.25;olUpdateTop();}
+  const ph=ON.phase,el=$('ol-timer');
+  if(ph==='rest'||ph==='gameover')el.textContent=olLeftSec()+'s';
+  else if(ph==='waiting')el.textContent='—';
+  else el.textContent='∞';
+  ON.radarT-=dt;
+  if(ON.radarT<=0){ON.radarT=0.1;olRadar();}
+  olFeedTick(dt);
+  if(ON.tabDown){ON.sbT-=dt;if(ON.sbT<=0){ON.sbT=0.25;olRenderScoreboard();}}
+  if(ON.apMsgT>0){ON.apMsgT-=dt;if(ON.apMsgT<=0){const el2=$('ap-msg');if(el2)el2.textContent='';}}
+}
+function olRadar(){
+  const c=$('radar');if(!c)return;
+  const x=c.getContext('2d'),W=c.width,R=W/2,sc=3.6;
+  let px,pz,yaw;
+  if(ON.mode==='robot'&&ON.rb){px=ON.rb.pos.x;pz=ON.rb.pos.z;yaw=ON.rb.camYaw;}
+  else{px=player.pos.x;pz=player.pos.z;yaw=player.yaw;}
+  x.clearRect(0,0,W,W);x.save();x.beginPath();x.arc(R,R,R-3,0,TAU);x.clip();
+  x.fillStyle='rgba(8,20,34,0.82)';x.fillRect(0,0,W,W);
+  x.translate(R,R);x.rotate(yaw);x.scale(sc/MAPK,sc/MAPK);
+  if(typeof MAPIMG!=='undefined'&&MAPIMG){x.globalAlpha=0.9;x.drawImage(MAPIMG,-(px+MAPH)*MAPK,-(pz+MAPH)*MAPK);x.globalAlpha=1;}
+  x.scale(MAPK/sc,MAPK/sc);
+  const dot=(wx,wz,col,r,ring)=>{
+    const X=(wx-px)*sc,Z=(wz-pz)*sc;
+    if(ring){x.fillStyle='rgba(8,14,22,0.9)';x.beginPath();x.arc(X,Z,r+2.5,0,TAU);x.fill();}
+    x.fillStyle=col;x.beginPath();x.arc(X,Z,r,0,TAU);x.fill();
+  };
+  if(ON.mode==='robot'&&ON.rb){
+    for(const h of ON.hPos.values()){const d=Math.hypot(h.x-px,h.z-pz);if(d>38)continue;dot(h.x,h.z,'#46e2ff',7,true);}
+    for(const e of ON.proxies.values()){if(!e.alive||e.bid===ON.myBid)continue;const d=Math.hypot(e.pos.x-px,e.pos.z-pz);if(d>46)continue;dot(e.pos.x,e.pos.z,'rgba(255,140,150,0.72)',4.5,false);}
+  }else{
+    for(const h of ON.hPos.values()){const d=Math.hypot(h.x-px,h.z-pz);if(d>46)continue;dot(h.x,h.z,'#46e2ff',5.5,false);}
+    for(const e of ON.proxies.values()){if(!e.alive)continue;const d=Math.hypot(e.pos.x-px,e.pos.z-pz);if(d>46)continue;dot(e.pos.x,e.pos.z,e.kind==='drone'?'#ff86c2':'#ff5a3a',e.kind==='drone'?5.5:7,true);}
+  }
+  x.restore();
+  x.strokeStyle='rgba(150,228,255,0.3)';x.lineWidth=2;x.beginPath();x.arc(R,R,R*0.5,0,TAU);x.stroke();
+  x.save();x.translate(R,R);x.fillStyle=ON.mode==='robot'?'#ffb020':'#fff';x.strokeStyle='rgba(0,30,60,0.85)';x.lineWidth=3;
+  x.beginPath();x.moveTo(0,-16);x.lineTo(12,13);x.lineTo(0,6);x.lineTo(-12,13);x.closePath();x.stroke();x.fill();x.restore();
+  x.strokeStyle='rgba(150,228,255,0.7)';x.lineWidth=5;x.beginPath();x.arc(R,R,R-3,0,TAU);x.stroke();
+}
+function olFeed(cls,text){
+  if(!text)return;
+  ON.feed.push({cls:cls||'sys',text:String(text),t:6.0});
+  if(ON.feed.length>12)ON.feed.shift();
+  ON.feedDirty=true;
+}
+function olClearFeed(){ON.feed.length=0;ON.feedDirty=true;ON.feedT=0;const el=$('killfeed');if(el)el.innerHTML='';}
+function olFeedTick(dt){
+  if(ON.feed.length){
+    for(const f of ON.feed)f.t-=dt;
+    let ch=false;while(ON.feed.length&&ON.feed[0].t<=0){ON.feed.shift();ch=true;}
+    if(ch)ON.feedDirty=true;
+  }
+  ON.feedT-=dt;
+  if(ON.feedT<=0&&(ON.feedDirty||ON.feed.length)){
+    ON.feedT=0.2;ON.feedDirty=false;
+    const el=$('killfeed');if(!el)return;
+    const list=ON.feed.slice(-6);
+    el.innerHTML=list.map(f=>'<div class="'+f.cls+'" style="opacity:'+clamp(f.t/1.5,0.22,1).toFixed(2)+'">'+olEsc(f.text)+'</div>').join('');
+  }
+}
+function olRenderScoreboard(){
+  const m=ON.roster;if(!m)return;
+  const ph=ON.phase,left=olLeftSec();
+  let ah=0;for(const h of m.humans)if(h.alive)ah++;
+  const nr=m.robots.length;let ar=0;for(const r of m.robots)if(r.alive)ar++;
+  const sum=$('sb-sum');
+  if(sum)sum.innerHTML='<span>第 <b>'+ON.wave+'</b> 波</span><span>阶段 <b>'+olEsc(olPhaseName(ph,ON.wave))+'</b>'+(left>0?' · <b>'+left+'s</b>':'')+'</span>'+
+    '<span class="cyan">人类存活 <b>'+ah+'</b> / '+m.humans.length+'</span>'+
+    '<span class="red">机器方 AI：狗 <b>'+m.bots.d+'</b> · 无人机 <b>'+m.bots.u+'</b></span>'+
+    '<span class="red">机器玩家 <b>'+ar+'</b> / '+nr+'</span>'+
+    '<span class="gold">在线 <b>'+(m.online||0)+'</b></span><span>上限 <b>'+m.maxH+'</b></span>';
+  $('sb-hc').textContent='存活 '+ah+' / '+m.humans.length+' 人 · 上限 '+m.maxH;
+  $('sb-rc').textContent='AI '+(m.bots.d+m.bots.u)+' 台 · 玩家 '+ar+' / '+nr+' 人';
+  const hs=m.humans.slice().sort((a,b)=>b.score-a.score||b.kills-a.kills);
+  $('sb-humans').innerHTML=hs.length?hs.map(h=>{
+    const me=(ON.mode==='human'&&h.id===ON.pid);
+    return '<div class="sb-row'+(h.alive?'':' dead')+(me?' me':'')+'"><span class="nm">'+olEsc(h.name)+(h.reg?'<em class="reg">注册</em>':'')+(me?'<em class="reg" style="border-color:rgba(25,211,255,.6);color:#9fe9ff">你</em>':'')+'</span><span>'+h.kills+'</span><span>'+h.deaths+'</span><span>'+h.score+'</span><span class="'+(h.alive?'':'rst')+'">'+(h.alive?'存活':'阵亡 '+h.rs.toFixed(1)+'s')+'</span><span>'+(h.ping||0)+'ms</span></div>';
+  }).join(''):'<div class="sb-empty">暂无人类抵抗军</div>';
+  const rs=m.robots.slice().sort((a,b)=>b.score-a.score||b.kills-a.kills);
+  $('sb-robots').innerHTML=rs.length?rs.map(r=>{
+    const me=(ON.mode==='robot'&&r.id===ON.pid);
+    return '<div class="sb-row'+(r.alive?'':' dead')+(me?' me':'')+'"><span class="nm">'+olEsc(r.name)+(r.reg?'<em class="reg">注册</em>':'')+(me?'<em class="reg" style="border-color:rgba(255,122,26,.6);color:#ffd98a">你</em>':'')+'</span><span>'+(r.kind==='drone'?'无人机':'机械狗')+'</span><span>'+r.kills+'</span><span>'+r.deaths+'</span><span>'+r.score+'</span><span class="'+(r.alive?'':'rst')+'">'+(r.alive?'存活':'候补 '+r.rs.toFixed(1)+'s')+'</span></div>';
+  }).join(''):'<div class="sb-empty">暂无机器玩家</div>';
+}
+function olCloseScoreboard(){
+  ON.tabDown=false;const el=$('scoreboard');if(el)el.classList.add('hidden');
+}
+
+// ---------------------------------------------------------------- 联机主 tick(人类 / 机器)
+function onlineTick(dt){
+  ON.timeNow=(ON.timeNow||0)+dt;
+  if(ON.reconnectT>0&&!ON.ws){ON.reconnectT-=dt;if(ON.reconnectT<=0)onlineConnect();}
+  if(ON.connected&&ON.ws){ON.pingAcc+=dt;if(ON.pingAcc>2.5){ON.pingAcc=0;olPing();}}
+  if(ON.paused)return;
+  if(ON.mode==='human'){
+    if(!player.dead){
+      updVert(dt);updatePlayer(dt);updateWeapons(dt);updateViewModel(dt);updSaberCharge(dt);
+      if(ON.srvHp!==undefined){player.hp=ON.srvHp;player.shield=ON.srvShield;}
+    }else{
+      const sens=0.0021*clamp(S.sens,0.02,8);
+      player.yaw-=mouse.dx*sens;player.pitch=clamp(player.pitch-mouse.dy*sens,-1.5,1.5);mouse.dx=0;mouse.dy=0;mouse.fire=false;
+      camera.position.set(player.pos.x,Math.max(0.4,player.pos.y+player.h-0.12),player.pos.z);
+      camera.rotation.set(player.pitch,player.yaw,0);camera.updateMatrixWorld(true);
+      ON.deadLeft=Math.max(0,(ON.deadLeft||0)-dt);
+      const ds=$('ol-dead-s');if(ds)ds.textContent=ON.deadLeft.toFixed(1)+' 秒后随机重生';
+    }
+    ON.posT-=dt;if(ON.posT<=0){ON.posT=0.1;if(ON.connected&&!player.dead)olSendPos();}
+    updFx(dt);olAnimWorld(dt);olHumanHud(dt);olCommonHud(dt);
+  }else if(ON.mode==='robot'){
+    olRobotTick(dt);
+    ON.posT-=dt;if(ON.posT<=0){ON.posT=0.1;if(ON.connected&&ON.rb&&ON.rb.alive)olSendPos();}
+    updFx(dt);olAnimWorld(dt);olRobotHud(dt);olCommonHud(dt);
+  }
+}
+function olSendPos(force){
+  if(!ON.connected||!ON.ws)return;
+  if(ON.mode==='human'){
+    if(player.dead&&!force)return;
+    olSend({t:'pos',x:+player.pos.x.toFixed(2),y:+player.pos.y.toFixed(2),z:+player.pos.z.toFixed(2),yaw:+player.yaw.toFixed(3)});
+  }else if(ON.mode==='robot'&&ON.rb&&ON.rb.alive){
+    olSend({t:'pos',x:+ON.rb.pos.x.toFixed(2),y:+ON.rb.pos.y.toFixed(2),z:+ON.rb.pos.z.toFixed(2),yaw:+ON.rb.yaw.toFixed(3),p:+ON.rb.camPitch.toFixed(2)});
+  }
+}
+function onlinePause(){
+  if(G.state!=='playing'||!ON.active||ON.paused||ON.mode==='admin')return;
+  ON.paused=true;
+  const oi=$('op-info');
+  if(oi)oi.textContent=ON.mode==='robot'?'你仍在战场上：机器大军仍在进攻。回到游戏即可继续。':'你仍在战场上：其他玩家还在战斗。回到游戏即可继续。';
+  $('online-pause').classList.remove('hidden');showScreen(null);
+  for(const k in keys)keys[k]=false;
+  mouse.fire=false;mouse.ads=false;mouse.dx=0;mouse.dy=0;
+  if(document.pointerLockElement)document.exitPointerLock();
+  updateLockHint();
+}
+function onlineResume(){
+  if(!ON.paused)return;
+  ON.paused=false;
+  $('online-pause').classList.add('hidden');showScreen(null);
+  lastT=performance.now();
+  if(!G.test)lockPointer();
+  updateLockHint();
+}
+
+// ---------------------------------------------------------------- EMP(联机人类): 视觉 + 对最近至多 5 台机器上报 45 伤害
+function olEmp(){
+  const p=player;
+  if(p.emp<1||p.dead||ON.paused||!ON.active||ON.mode!=='human')return;
+  p.emp=0;if(typeof AU.emp==='function')AU.emp();
+  const pos=new THREE.Vector3(p.pos.x,p.pos.y+1,p.pos.z);
+  if(typeof EMP_FX!=='undefined'&&EMP_FX){
+    EMP_FX.position.copy(pos);EMP_FX.visible=true;EMP_FX.scale.setScalar(1);EMP_FX.userData.t=0;EMP_FX.userData.started=false;
+    if(EMP_FX.material&&EMP_FX.material.uniforms&&EMP_FX.material.uniforms.uOpacity)EMP_FX.material.uniforms.uOpacity.value=0.55;
+  }
+  if(typeof flashLight==='function')flashLight(pos,0x4fb4ff,8,40);
+  const arr=[];
+  for(const e of ON.proxies.values()){if(!e.alive)continue;const d=e.pos.distanceTo(pos);if(d<=22)arr.push({e,d});}
+  arr.sort((a,b)=>a.d-b.d);
+  let n=0;
+  for(const o of arr){
+    if(n>=5)break;
+    olSend({t:'hit',id:o.e.bid,dmg:45,zone:'core'});
+    o.e.barT=2.2;
+    try{sparks(o.e.pos.x,o.e.pos.y+(o.e.kind==='strider'?0.85:0),o.e.pos.z,0,1,0,8,4.2,0x9fe8ff);}catch(err){}
+    n++;
+  }
+  hint(n>0?('EMP 命中 '+n+' 台机器'):'EMP 已释放');
+}
+const _ol_emp0=emp;
+emp=function(){
+  if(ON.active){if(ON.mode==='human')olEmp();return;}
+  _ol_emp0();
+};
+
+// ---------------------------------------------------------------- 管理员(上帝视角)
+function olStartAdmin(){
+  ON.mode='admin';ON.kind='admin';ON.adminMode=true;ON.active=false;ON.paused=false;ON.pid=0;ON.myBid=0;ON.rb=null;ON.tabDown=false;
+  ON.acam={x:0,y:86,z:98,yaw:0,pitch:-0.72,speed:28};
+  ON.amdx=0;ON.amdy=0;ON.adrag=false;
+  olClearProxies();try{clearEnemies();}catch(e){}
+  olClearAvatars();olClearFeed();
+  for(const p of pickups){if(p&&p.group){p.group.visible=false;p.active=false;}}
+  G.state='online-admin';
+  showScreen(null);
+  $('hud').classList.add('hidden');$('hud').classList.remove('online','robot');
+  $('online-pause').classList.add('hidden');$('scoreboard').classList.add('hidden');$('ol-dead').classList.remove('on');
+  $('admin-panel').classList.remove('hidden');
+  $('screen-online').classList.add('hidden');$('screen-robot').classList.add('hidden');
+  ON.lobbyOpen=false;ON.robotOpen=false;
+  if(document.pointerLockElement)document.exitPointerLock();
+  $('lockhint').classList.add('hidden');
+  VM.visible=false;player.dead=false;
+  camera.fov=S.fov;camera.updateProjectionMatrix();updScale();
+  camera.position.set(ON.acam.x,ON.acam.y,ON.acam.z);camera.rotation.set(ON.acam.pitch,ON.acam.yaw,0);camera.updateMatrixWorld(true);
+  try{renderer.domElement.style.cursor='grab';}catch(e){}
+  ON.apHtml='';ON.apT=0;ON.apMsgT=0;
+  const am=$('ap-msg');if(am)am.textContent='';
+  olUpdateAdminPanel(true);
+  lastT=performance.now();
+}
+function olAdminMsg(t){const el=$('ap-msg');if(el)el.textContent=t||'';ON.apMsgT=4.5;}
+function olSendAdmin(o){olSend(Object.assign({t:'admin'},o));}
+function olUpdateAdminPanel(force){
+  if(!ON.adminMode)return;
+  const m=ON.roster;if(!m)return;
+  const t=performance.now();
+  if(!force&&t-(ON.apT||0)<240)return;ON.apT=t;
+  const ph=ON.phase,left=olLeftSec();
+  let ah=0;for(const h of m.humans)if(h.alive)ah++;
+  let ar=0;for(const r of m.robots)if(r.alive)ar++;
+  $('ap-online').textContent='在线 '+(m.online||0);
+  $('ap-stats').innerHTML='<span>波次 <b>'+ON.wave+'</b></span><span>阶段 <b>'+olEsc(olPhaseName(ph,ON.wave))+'</b>'+(left>0?' <b>'+left+'s</b>':'')+'</span>'+
+    '<span>人类存活 <b>'+ah+' / '+m.humans.length+'</b></span><span>上限 <b>'+m.maxH+'</b></span>'+
+    '<span>机械犬 AI <b>'+m.bots.d+'</b></span><span>无人机 AI <b>'+m.bots.u+'</b></span>'+
+    '<span>机器玩家 <b>'+ar+' / '+m.robots.length+'</b></span><span>在线连接 <b>'+(m.online||0)+'</b></span>';
+  // 管理员正在编辑(聚焦或已输入但未点应用)的字段不被自动刷新覆盖
+  const setVal=(id,v)=>{const el=$(id);if(el&&document.activeElement!==el&&el.dataset.dirty!=='1'&&el.value!==String(v))el.value=v;};
+  setVal('ap-max',m.maxH);setVal('ap-bd',m.cfg.baseDogs);setVal('ap-id',m.cfg.incDogs);setVal('ap-bu',m.cfg.baseDrones);setVal('ap-iu',m.cfg.incDrones);setVal('ap-cap',m.cfg.maxBots);
+  setVal('ap-rest',ON.restSec);
+  const rows=[];
+  for(const h of m.humans)rows.push({pid:h.id,name:h.name,team:'h',kind:'human',alive:h.alive,k:h.kills,d:h.deaths,s:h.score,rs:h.rs,ping:h.ping});
+  for(const r of m.robots)rows.push({pid:r.id,name:r.name,team:'r',kind:r.kind,alive:r.alive,k:r.kills,d:r.deaths,s:r.score,rs:r.rs,ping:r.ping});
+  $('ap-pl-n').textContent=rows.length+' 人';
+  let html='';
+  for(const p of rows){
+    const tg=p.team==='h'?'人类':(p.kind==='drone'?'无人机':'机械狗');
+    html+='<div class="ap-pl"><span class="nm">'+olEsc(p.name)+'</span><span class="tg '+p.team+'">'+tg+'</span><span class="st">'+(p.alive?('K'+p.k+' D'+p.d+' P'+(p.ping||0)):('阵亡 '+p.rs.toFixed(0)+'s'))+'</span><button data-kick="'+p.pid+'">踢出</button></div>';
+  }
+  if(!rows.length)html='<div class="sb-empty" style="padding:8px 0;font-size:12px;color:#8fb6cf">暂无玩家</div>';
+  if(html!==ON.apHtml){ON.apHtml=html;$('ap-players').innerHTML=html;}
+}
+function olAdminCmd(cmd){
+  if(!ON.adminMode)return;
+  if(!ON.connected){olAdminMsg('未连接服务器');return;}
+  if(cmd==='setmax'){
+    const el=$('ap-max');const v=parseInt(el.value,10);
+    if(!isFinite(v)){olAdminMsg('请输入有效的人数上限 (1~64)');return;}
+    delete el.dataset.dirty;
+    olSendAdmin({cmd:'setmax',v});olAdminMsg('已发送：人类人数上限 → '+clamp(v,1,64));
+  }else if(cmd==='setcfg'){
+    const g=id=>{const el=$(id);const v=parseInt(el?el.value:'',10);return isFinite(v)?v:0;};
+    for(const id of ['ap-bd','ap-id','ap-bu','ap-iu','ap-cap']){const el=$(id);if(el)delete el.dataset.dirty;}
+    olSendAdmin({cmd:'setcfg',baseDogs:g('ap-bd'),incDogs:g('ap-id'),baseDrones:g('ap-bu'),incDrones:g('ap-iu'),maxBots:g('ap-cap')});
+    olAdminMsg('已发送：每波机器数量配置');
+  }else if(cmd==='rest'){
+    const el=$('ap-rest');
+    const sec=clamp(parseFloat(el.value)||0,0,600);ON.restSec=sec;delete el.dataset.dirty;
+    olSendAdmin({cmd:'rest',sec});olAdminMsg('已发送：休息时长 '+sec+' 秒（仅在休息阶段生效）');
+  }else if(cmd==='addDog'){olSendAdmin({cmd:'addbot',kind:'dog'});olAdminMsg('已添加 1 只机器狗');}
+  else if(cmd==='addDrone'){olSendAdmin({cmd:'addbot',kind:'drone'});olAdminMsg('已添加 1 架无人机');}
+  else if(cmd==='delDog'){olSendAdmin({cmd:'delbot',kind:'dog'});olAdminMsg('已移除 1 只机器狗');}
+  else if(cmd==='delDrone'){olSendAdmin({cmd:'delbot',kind:'drone'});olAdminMsg('已移除 1 架无人机');}
+  else if(cmd==='startwave'){olSendAdmin({cmd:'startwave'});olAdminMsg('已发送：立即开波 / 重置');}
+  else if(cmd==='reset'){olSendAdmin({cmd:'reset'});olAdminMsg('已发送：重置到第 1 波');}
+}
+function onlineAdminTick(dt){
+  ON.timeNow=(ON.timeNow||0)+dt;
+  if(ON.reconnectT>0&&!ON.ws){ON.reconnectT-=dt;if(ON.reconnectT<=0)onlineConnect();}
+  if(ON.connected&&ON.ws){ON.pingAcc+=dt;if(ON.pingAcc>2.5){ON.pingAcc=0;olPing();}}
+  const ac=ON.acam;if(!ac)return;
+  if(ON.amdx||ON.amdy){ac.yaw-=ON.amdx*0.003;ac.pitch=clamp(ac.pitch-ON.amdy*0.003,-1.45,0.5);ON.amdx=0;ON.amdy=0;}
+  const fi=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
+  const si=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+  const ui=(keys.Space?1:0)-((keys.KeyC||keys.ControlLeft||keys.ControlRight)?1:0);
+  const sp=ac.speed*((keys.ShiftLeft||keys.ShiftRight)?2.8:1);
+  const fwx=-Math.sin(ac.yaw),fwz=-Math.cos(ac.yaw),rx=Math.cos(ac.yaw),rz=-Math.sin(ac.yaw);
+  ac.x=clamp(ac.x+(fwx*fi+rx*si)*sp*dt,-165,165);
+  ac.z=clamp(ac.z+(fwz*fi+rz*si)*sp*dt,-165,165);
+  ac.y=clamp(ac.y+ui*sp*0.8*dt,3,135);
+  camera.position.set(ac.x,ac.y,ac.z);camera.rotation.set(ac.pitch,ac.yaw,0);
+  if(camera.fov!==S.fov){camera.fov=S.fov;camera.updateProjectionMatrix();updScale();}
+  camera.updateMatrixWorld(true);
+  updFx(dt);olAnimWorld(dt);
+  olUpdateAdminPanel(false);
+  if(ON.apMsgT>0){ON.apMsgT-=dt;if(ON.apMsgT<=0){const el=$('ap-msg');if(el)el.textContent='';}}
+}
+function onlineAdminExit(){
+  if(!ON.adminMode)return;
+  if(ON.ws&&ON.connected){try{ON.ws.send(JSON.stringify({t:'leave'}));}catch(e){}}
+  onlineToLobby('');
+}
+
+// ---------------------------------------------------------------- 退出 / 清理 / 被踢回大厅
+function olCleanupWorld(){
+  olClearProxies();olClearAvatars();olClearFeed();
+  $('ol-dead').classList.remove('on');
+  $('scoreboard').classList.add('hidden');ON.tabDown=false;
+  $('killfeed').innerHTML='';
+  ON.srvHp=100;ON.srvShield=50;ON.lastTot=undefined;ON.deadLeft=0;
+  for(const k in keys)keys[k]=false;
+  mouse.fire=false;mouse.ads=false;mouse.dx=0;mouse.dy=0;
+  try{setPrompt(null);}catch(e){}
+  $('lowhp').style.opacity=0;
+  try{renderer.domElement.style.cursor='';}catch(e){}
+}
+function onlineExitToTitle(){
+  if(!ON.active&&!ON.adminMode){if(ON.paused)onlineResume();return;}
+  if(ON.ws&&ON.connected){try{ON.ws.send(JSON.stringify({t:'leave'}));}catch(e){}}
+  onlineDisconnect();
+  olCleanupWorld();
+  ON.active=false;ON.mode=null;ON.paused=false;ON.adminMode=false;ON.pid=0;ON.myBid=0;ON.rb=null;ON.acam=null;ON.tabDown=false;ON.joining=false;ON.wantJoin=null;ON.lobbyOpen=false;ON.robotOpen=false;
+  G.state='title';
+  $('hud').classList.add('hidden');$('hud').classList.remove('online','robot');
+  $('admin-panel').classList.add('hidden');$('online-pause').classList.add('hidden');
+  $('screen-online').classList.add('hidden');$('screen-robot').classList.add('hidden');
+  if(document.pointerLockElement)document.exitPointerLock();
+  VM.visible=false;player.dead=false;
+  showScreen('screen-title');updateLockHint();resetMission();
+}
+function onlineToLobby(reason){
+  olCleanupWorld();
+  ON.active=false;ON.mode=null;ON.paused=false;ON.adminMode=false;ON.pid=0;ON.myBid=0;ON.rb=null;ON.acam=null;ON.tabDown=false;ON.joining=false;ON.wantJoin=null;
+  G.state='title';
+  $('hud').classList.add('hidden');$('hud').classList.remove('online','robot');
+  $('admin-panel').classList.add('hidden');$('online-pause').classList.add('hidden');
+  $('ol-dead').classList.remove('on');
+  if(document.pointerLockElement)document.exitPointerLock();
+  VM.visible=false;player.dead=false;
+  updateLockHint();resetMission();
+  ON.lobbyOpen=true;ON.robotOpen=false;
+  showScreen(null);$('screen-robot').classList.add('hidden');$('screen-online').classList.remove('hidden');
+  $('ol-err').textContent=reason||'';$('ol-auth-msg').textContent='';$('ol-auth-msg').className='ol-msg';
+  olUpdateLobbyAuth();olUpdateLobby();
+  if(!ON.ws)onlineConnect();
+}
+function onlineKicked(reason){
+  if(!ON.active&&!ON.adminMode)return;
+  ON.reconnectT=0;
+  onlineToLobby(reason||'你已被管理员移出战场');
+}
+
+// ---------------------------------------------------------------- 大厅 / 机器选择 / 认证界面
+function olUpdateLobby(){
+  if(!ON.lobbyOpen)return;
+  const m=ON.roster;
+  if(!m){$('ol-room').textContent='等待服务器数据…';return;}
+  const ph=ON.phase,left=olLeftSec();
+  $('ol-room').textContent='第 '+ON.wave+' 波 · '+olPhaseName(ph,ON.wave)+(left>0?' '+left+'s':'')+' · 在线 '+(m.online||0);
+  let ah=0;for(const h of m.humans)if(h.alive)ah++;
+  const ll=$('ol-liveroom');
+  if(ll)ll.innerHTML='第 <b>'+ON.wave+'</b> 波 · <span class="cyan">'+olEsc(olPhaseName(ph,ON.wave))+'</span>'+(left>0?' · 倒计时 <b>'+left+'s</b>':'')+'<br>'+
+    '人类抵抗军：<span class="cyan">'+ah+'</span> / <b>'+m.humans.length+'</b> 人存活 · 上限 <b>'+m.maxH+'</b><br>'+
+    '机器大军：机械犬 <span class="red">'+m.bots.d+'</span> · 无人机 <span class="red">'+m.bots.u+'</span> · 机器玩家 <span class="red">'+m.robots.length+'</span><br>'+
+    '当前在线：<b>'+(m.online||0)+'</b> 人';
+  olUpdateLobbyAuth();
+}
+function olUpdateLobbyAuth(){
+  if(!ON.lobbyOpen)return;
+  const logged=!!(ON.token&&ON.name);
+  $('ol-logged').classList.toggle('hidden',!logged);
+  $('ol-auth').classList.toggle('hidden',logged);
+  $('ol-join-user').classList.toggle('hidden',!logged);
+  $('ol-join-guest').classList.toggle('hidden',logged);
+  $('ol-join-admin').classList.toggle('hidden',!(logged&&ON.admin));
+  if(logged){
+    $('ol-uname').textContent=ON.name;
+    $('ol-uadmin').classList.toggle('hidden',!ON.admin);
+    const s=ON.stats;
+    $('ol-ustats').textContent=s?('击杀 '+s.kills+' · 死亡 '+s.deaths+' · 积分 '+s.score+' · 最高波次 '+s.bestWave):'已登录 · 参战即记录战绩';
+    const jn=$('ol-join-name');if(jn)jn.textContent=ON.name;
+  }
+  const mode=ON.authMode||'login';
+  for(const b of $('ol-tabs').children)b.classList.toggle('on',b.dataset.olt===mode);
+  $('ol-submit').textContent=mode==='reg'?'注册':'登录';
+}
+function olUpdateRobotScreen(){
+  if(!ON.robotOpen)return;
+  const m=ON.roster;
+  if(!m){$('rb-room').textContent='等待服务器数据…';return;}
+  const ph=ON.phase,left=olLeftSec();
+  let ah=0;for(const h of m.humans)if(h.alive)ah++;
+  $('rb-room').textContent='第 '+ON.wave+' 波 · '+olPhaseName(ph,ON.wave)+(left>0?' '+left+'s':'')+' · 人类存活 '+ah+'/'+m.humans.length+' · 在线 '+(m.online||0);
+}
+function olJoinErr(msg){
+  if(ON.robotOpen){const el=$('rb-err');if(el)el.textContent=msg||'';}
+  else{const el=$('ol-err');if(el)el.textContent=msg||'';}
+  if(msg)ON.joining=false;
+}
+function onlineOpenLobby(){
+  if(ON.active||ON.adminMode||G.state!=='title')return;
+  ON.lobbyOpen=true;ON.robotOpen=false;
+  showScreen(null);$('screen-robot').classList.add('hidden');$('screen-online').classList.remove('hidden');
+  $('ol-err').textContent='';const am=$('ol-auth-msg');if(am){am.textContent='';am.className='ol-msg';}
+  olUpdateLobbyAuth();olUpdateLobby();
+  if(!ON.ws)onlineConnect();else olSetConn(ON.connected?'on':'connecting');
+  if(ON.ws&&ON.ws.readyState===1)ON.reconnectT=0;else if(!ON.reconnectT)ON.reconnectT=2.5;
+  try{AU.init();}catch(e){}
+}
+function onlineCloseLobby(){
+  if(ON.active||ON.adminMode)return;
+  ON.lobbyOpen=false;$('screen-online').classList.add('hidden');
+  onlineDisconnect();
+  G.state='title';showScreen('screen-title');updateLockHint();
+}
+function onlineOpenRobot(){
+  if(ON.active||ON.adminMode||G.state!=='title')return;
+  ON.robotOpen=true;ON.lobbyOpen=false;
+  showScreen(null);$('screen-online').classList.add('hidden');$('screen-robot').classList.remove('hidden');
+  $('rb-err').textContent='';
+  olUpdateRobotScreen();
+  if(!ON.ws)onlineConnect();else olSetConn(ON.connected?'on':'connecting');
+  if(ON.ws&&ON.ws.readyState===1)ON.reconnectT=0;else if(!ON.reconnectT)ON.reconnectT=2.5;
+  try{AU.init();}catch(e){}
+}
+function onlineCloseRobot(){
+  if(ON.active||ON.adminMode)return;
+  ON.robotOpen=false;$('screen-robot').classList.add('hidden');
+  onlineDisconnect();
+  G.state='title';showScreen('screen-title');updateLockHint();
+}
+function olJoin(team,kind){
+  if(ON.active||ON.adminMode||ON.joining)return;
+  if(team==='admin'&&!ON.admin){olJoinErr('需要管理员账号登录');return;}
+  if(team==='robot')kind=(kind==='drone')?'drone':'dog';
+  try{AU.init();}catch(e){}
+  ON.joining=true;ON.joinT=5.0;
+  if(ON.robotOpen){const el=$('rb-err');if(el)el.textContent='正在接入机器大军…';}
+  else{const el=$('ol-err');if(el)el.textContent='正在加入战场…';}
+  if(ON.connected&&ON.ws){
+    olSend({t:'join',team:team,kind:kind||''});
+  }else{
+    ON.wantJoin={team:team,kind:kind||''};
+    onlineConnect();
+  }
+  if(ON.lobbyOpen)olUpdateLobby();if(ON.robotOpen)olUpdateRobotScreen();
+}
+function olSubmitAuth(){
+  const msg=$('ol-auth-msg');if(!msg)return;
+  if(ON.authPending)return;
+  const u=($('ol-u').value||'').trim(),p=$('ol-p').value||'';
+  if(!ON.connected){msg.className='ol-msg';msg.textContent='尚未连接服务器，请稍候…';return;}
+  if(ON.authMode==='reg'){
+    if(u.length<8||u.length>24){msg.className='ol-msg';msg.textContent='用户名需为 8~24 位（字母 / 数字 / 下划线 / 中文 / 短横线）';return;}
+    if(!/^[A-Za-z0-9_\u4e00-\u9fa5-]{8,24}$/.test(u)){msg.className='ol-msg';msg.textContent='用户名只能包含字母、数字、下划线、中文或短横线';return;}
+    if(p.length<8){msg.className='ol-msg';msg.textContent='密码需为 8 位以上';return;}
+    ON.authPending=true;msg.className='ol-msg ok';msg.textContent='正在注册…';olSend({t:'reg',u,p});
+  }else{
+    if(!u||!p){msg.className='ol-msg';msg.textContent='请输入用户名和密码';return;}
+    ON.authPending=true;msg.className='ol-msg ok';msg.textContent='正在登录…';olSend({t:'login',u,p});
+  }
+}
+function olLogout(){
+  if(ON.connected)olSend({t:'logout',token:ON.token});
+  ON.token='';ON.name='';ON.admin=false;ON.stats=null;ON.authPending=false;olStoreDel();
+  const msg=$('ol-auth-msg');if(msg){msg.className='ol-msg';msg.textContent='已退出登录';}
+  $('ol-p').value='';
+  olUpdateLobbyAuth();
+}
+function onlineBlocksEnter(){
+  return !!(ON.lobbyOpen||ON.robotOpen||ON.active||ON.adminMode||G.state==='online-admin');
+}
+
+// ---------------------------------------------------------------- 隐藏入口: 首图大楼屋顶广告牌 AxxxT.com
+function olBillTex(){
+  const W=1280,H=400,c=cvs(W,H),x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,W,H);
+  g.addColorStop(0,'#05101d');g.addColorStop(0.5,'#0a2340');g.addColorStop(1,'#06182b');
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+  // 点阵纹理
+  x.globalAlpha=0.16;x.fillStyle='#7fe3ff';
+  for(let yy=26;yy<H;yy+=26)for(let xx=26;xx<W;xx+=26)x.fillRect(xx,yy,2,2);
+  x.globalAlpha=1;
+  // 左右斜切霓虹条
+  x.fillStyle='rgba(25,211,255,0.85)';x.beginPath();x.moveTo(34,372);x.lineTo(84,28);x.lineTo(104,28);x.lineTo(54,372);x.closePath();x.fill();
+  x.fillStyle='rgba(255,61,139,0.85)';x.beginPath();x.moveTo(W-54,28);x.lineTo(W-104,28);x.lineTo(W-54,372);x.lineTo(W-34,372);x.closePath();x.fill();
+  x.fillStyle='rgba(255,176,32,0.9)';x.fillRect(118,28,10,344);x.fillRect(W-128,28,10,344);
+  // 边框
+  x.strokeStyle='#19d3ff';x.lineWidth=8;x.strokeRect(12,12,W-24,H-24);
+  x.strokeStyle='rgba(255,176,32,0.9)';x.lineWidth=3;x.strokeRect(26,26,W-52,H-52);
+  // 顶部小字
+  x.textAlign='center';x.textBaseline='middle';
+  x.font='700 30px "Arial Black","Segoe UI",Arial,sans-serif';
+  x.fillStyle='#8fe7ff';x.fillText('A X X X T   ·   N E T W O R K',W/2,74);
+  // 主标题(自动适配宽度)
+  const txt='AxxxT.com';
+  let fs=150;
+  x.font='900 '+fs+'px "Arial Black","Segoe UI",Arial,sans-serif';
+  let tw=x.measureText(txt).width;
+  if(tw>W-330){fs=Math.max(60,Math.floor(fs*(W-330)/tw));x.font='900 '+fs+'px "Arial Black","Segoe UI",Arial,sans-serif';}
+  const gy=205;
+  x.save();x.shadowColor='rgba(25,211,255,0.95)';x.shadowBlur=36;x.fillStyle='#dff6ff';
+  x.fillText(txt,W/2,gy);x.shadowBlur=18;x.fillText(txt,W/2,gy);x.restore();
+  const tg=x.createLinearGradient(0,gy-78,0,gy+78);
+  tg.addColorStop(0,'#ffffff');tg.addColorStop(0.55,'#c9f1ff');tg.addColorStop(1,'#4cc2ff');
+  x.fillStyle=tg;x.fillText(txt,W/2,gy);
+  // 分隔条
+  x.fillStyle='#ffb020';x.fillRect(W/2-230,298,460,7);
+  // 底部小字
+  x.font='700 32px "Microsoft YaHei","PingFang SC","Segoe UI",sans-serif';
+  x.fillStyle='#ffe1a0';x.fillText('云 服 务  ·  域 名  ·  主 机 托 管',W/2,344);
+  return tex(c,{aniso:8});
+}
+function onlineBuildBillboard(){
+  const b=BLD[26];if(!b)return;
+  const x0=b[0],x1=b[1],z0=b[2],z1=b[3];
+  // 楼顶中央有一道原有深色结构(x -71.9~-70.1, z -37~-19, 高约 10m),把广告牌放在它前方的东侧屋沿:
+  // 既不穿模, 在标题环绕镜头 T=3.5~16s 也全部无遮挡(屏幕位置落在用户白圈处)
+  const cx=-67.5,cz=(z0+z1)/2;
+  const roofY=b[4]+0.5;
+  const grp=new THREE.Group();
+  grp.position.set(cx,roofY+5.7,cz);
+  grp.rotation.y=1.45;
+  const tx=olBillTex();
+  const panelMat=new THREE.MeshBasicMaterial({map:tx,color:new THREE.Color(1.25,1.25,1.25),side:THREE.DoubleSide});
+  const panel=new THREE.Mesh(new THREE.PlaneGeometry(26,8.1),panelMat);
+  panel.position.z=0.10;
+  panel.name='billboard-ad';
+  grp.add(panel);
+  const frameMat=new THREE.MeshStandardMaterial({color:hdr(0x0d1a28,1),roughness:0.55,metalness:0.65,envMapIntensity:0.6});
+  const frame=new THREE.Mesh(GEO.box,frameMat);
+  frame.position.set(0,0,-0.24);frame.scale.set(26.8,9.0,0.6);
+  grp.add(frame);
+  // 立柱 + 横梁
+  for(const sx of [-8.9,8.9]){
+    const col=new THREE.Mesh(GEO.box,frameMat);
+    col.position.set(sx,-5.02,-0.24);col.scale.set(0.62,2.05,0.62);
+    grp.add(col);
+  }
+  const beam=new THREE.Mesh(GEO.box,frameMat);
+  beam.position.set(0,-4.5,-0.24);beam.scale.set(18.4,0.3,0.42);
+  grp.add(beam);
+  // 装饰灯条(与面板同向)
+  const stripMat=new THREE.MeshBasicMaterial({color:hdr(0x19d3ff,2.4)});
+  const strip=new THREE.Mesh(GEO.box,stripMat);
+  strip.position.set(0,-4.16,0.14);strip.scale.set(25.4,0.08,0.06);
+  grp.add(strip);
+  scene.add(grp);
+  ON.bill={group:grp,panel,frame,hit:[panel,frame]};
+  if(window.NB)window.NB.bill=ON.bill;
+}
+
+// ---------------------------------------------------------------- 绑定 UI
+function olBindUI(){
+  // 标题页点击广告牌 → 机器阵营选择(隐藏入口)
+  const titleEl=$('screen-title');
+  if(titleEl)titleEl.addEventListener('click',e=>{
+    if(!ON.bill||G.state!=='title'||ON.lobbyOpen||ON.robotOpen)return;
+    const t=e.target;
+    // 忽略按钮/链接/输入框以及 .tw 内的文字内容; 但 .tw 容器自身的空白拉伸区域仍可点到广告牌
+    if(t&&t.closest&&(t.closest('button,a,input')||(t.closest('.tw')&&!t.classList.contains('tw'))))return;
+    const rect=renderer.domElement.getBoundingClientRect();
+    if(rect.width<1||rect.height<1)return;
+    const nx=((e.clientX-rect.left)/rect.width)*2-1,ny=-((e.clientY-rect.top)/rect.height)*2+1;
+    try{
+      const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(nx,ny),camera);
+      const hits=rc.intersectObjects(ON.bill.hit,false);
+      if(hits.length){AU.init();onlineOpenRobot();}
+    }catch(err){}
+  });
+  // 大厅交互
+  const tabs=$('ol-tabs');
+  if(tabs)tabs.addEventListener('click',e=>{
+    const b=e.target.closest('button[data-olt]');if(!b)return;
+    ON.authMode=b.dataset.olt==='reg'?'reg':'login';
+    const msg=$('ol-auth-msg');if(msg){msg.textContent='';msg.className='ol-msg';}
+    olUpdateLobbyAuth();
+  });
+  const sub=$('ol-submit');if(sub)sub.addEventListener('click',olSubmitAuth);
+  for(const id of ['ol-u','ol-p']){
+    const el=$(id);
+    if(el)el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();olSubmitAuth();}});
+  }
+  const lo=$('ol-logout');if(lo)lo.addEventListener('click',olLogout);
+  const jg=$('ol-join-guest');if(jg)jg.addEventListener('click',()=>olJoin('human'));
+  const ju=$('ol-join-user');if(ju)ju.addEventListener('click',()=>olJoin('human'));
+  const ja=$('ol-join-admin');if(ja)ja.addEventListener('click',()=>olJoin('admin'));
+  const rd=$('rb-pick-dog');if(rd)rd.addEventListener('click',()=>olJoin('robot','dog'));
+  const ru=$('rb-pick-drone');if(ru)ru.addEventListener('click',()=>olJoin('robot','drone'));
+  // 管理员面板
+  const ap=$('admin-panel');
+  if(ap)ap.addEventListener('input',e=>{
+    const el=e.target;
+    if(el&&el.tagName==='INPUT'&&el.id&&el.id.indexOf('ap-')===0)el.dataset.dirty='1';
+  });
+  if(ap)ap.addEventListener('click',e=>{
+    if(!ON.adminMode)return;
+    const kb=e.target.closest('[data-kick]');
+    if(kb){const pid=+kb.dataset.kick;if(ON.connected){olSendAdmin({cmd:'kick',pid});olAdminMsg('已踢出玩家 PID '+pid);}else olAdminMsg('未连接服务器');return;}
+    const b=e.target.closest('[data-adm]');if(!b)return;
+    olAdminCmd(b.dataset.adm);
+  });
+  // 管理员拖拽转视角
+  const cv=$('gl');
+  if(cv){
+    cv.addEventListener('mousedown',e=>{
+      if(G.state==='online-admin'&&e.button===0){
+        ON.adrag=true;ON.alastX=e.clientX;ON.alastY=e.clientY;
+        try{renderer.domElement.style.cursor='grabbing';}catch(err){}
+        e.preventDefault();
+      }
+    });
+  }
+  addEventListener('mousemove',e=>{
+    if(ON.adrag&&G.state==='online-admin'){
+      ON.amdx+=e.clientX-ON.alastX;ON.amdy+=e.clientY-ON.alastY;
+      ON.alastX=e.clientX;ON.alastY=e.clientY;
+    }
+  });
+  addEventListener('mouseup',e=>{
+    if(e.button===0&&ON.adrag){
+      ON.adrag=false;
+      if(G.state==='online-admin'){try{renderer.domElement.style.cursor='grab';}catch(err){}}
+    }
+  });
+  // 键盘: L 信号 / Tab 统计 / Esc 关闭大厅
+  addEventListener('keydown',e=>{
+    if(e.code==='KeyL'&&!e.repeat){olTrySignal();return;}
+    if(e.code==='Tab'&&!e.repeat){
+      if(ON.active&&(ON.mode==='human'||ON.mode==='robot')&&!ON.paused){
+        ON.tabDown=true;ON.sbT=0;olRenderScoreboard();$('scoreboard').classList.remove('hidden');e.preventDefault();
+      }
+      return;
+    }
+    if(e.code==='Escape'&&!e.repeat){
+      if(ON.lobbyOpen){onlineCloseLobby();}
+      else if(ON.robotOpen){onlineCloseRobot();}
+    }
+  });
+  addEventListener('keyup',e=>{if(e.code==='Tab')olCloseScoreboard();});
+  addEventListener('blur',()=>{olCloseScoreboard();ON.adrag=false;});
+  // 大厅/选机界面 250ms 驱动(重连 / 加入超时 / 房间信息刷新)
+  setInterval(()=>{
+    if(!ON.lobbyOpen&&!ON.robotOpen)return;
+    if(ON.reconnectT>0){ON.reconnectT-=0.25;if(ON.reconnectT<=0)onlineConnect();}
+    if(ON.joining){
+      ON.joinT-=0.25;
+      if(ON.joinT<=0){ON.joining=false;olJoinErr(ON.connected?'加入超时，请重试':'连接服务器超时，请检查网络后重试');}
+    }
+    if(ON.lobbyOpen)olUpdateLobby();
+    if(ON.robotOpen)olUpdateRobotScreen();
+  },250);
+}
+
+// ---------------------------------------------------------------- 启动
+function onlineBoot(){
+  try{const sv=olStoreGet();if(sv&&sv.token){ON.token=sv.token;ON.name=sv.name||'';}}catch(e){}
+  try{onlineBuildBillboard();}catch(e){console.warn('[online] billboard:',e);}
+  try{olBindUI();}catch(e){console.warn('[online] bind:',e);}
+  if(window.NB)window.NB.online=ON;
+  let q=null;try{q=new URLSearchParams(location.search);}catch(e){}
+  if(q&&q.get('online')==='1'){
+    if(q.get('team')==='robot')onlineOpenRobot();else onlineOpenLobby();
+  }
 }
 
 // ===== 90_main.js : 状态机 / 任务逻辑 / 主循环 =====
@@ -12562,6 +14325,7 @@ function startMission(){
 }
 function pauseGame(){
   if(G.state!=='playing')return;
+  if(ON.active){onlinePause();return;}
   G.state='paused';showScreen('screen-pause');if(document.pointerLockElement)document.exitPointerLock();updateLockHint();
 }
 function resumeGame(){
@@ -12572,8 +14336,21 @@ function act(a){
   if(a==='deploy'||a==='restart')startMission();
   else if(a==='resume')resumeGame();
   else if(a==='title'){G.state='title';showScreen('screen-title');$('hud').classList.add('hidden');VM.visible=false;resetMission();if(document.pointerLockElement)document.exitPointerLock();updateLockHint();}
-  else if(a==='settings'||a==='controls'){panelBack=G.state==='paused'?'screen-pause':'screen-title';showScreen(a==='settings'?'panel-settings':'panel-controls');}
-  else if(a==='back')showScreen(panelBack);
+  else if(a==='online')onlineOpenLobby();
+  else if(a==='online-close')onlineCloseLobby();
+  else if(a==='robot-close')onlineCloseRobot();
+  else if(a==='online-resume')onlineResume();
+  else if(a==='online-leave')onlineExitToTitle();
+  else if(a==='admin-exit')onlineAdminExit();
+  else if(a==='settings'||a==='controls'){
+    if(ON.active&&ON.paused){panelBack='online-pause';$('online-pause').classList.add('hidden');}
+    else panelBack=G.state==='paused'?'screen-pause':'screen-title';
+    showScreen(a==='settings'?'panel-settings':'panel-controls');
+  }
+  else if(a==='back'){
+    if(panelBack==='online-pause'){showScreen(null);$('online-pause').classList.remove('hidden');}
+    else showScreen(panelBack);
+  }
   else if(a.startsWith('q-')){S.quality=a.slice(2);saveS();applyQuality();syncSettings();}
   else if(a==='music-on'||a==='music-off'){S.music=a==='music-on';saveS();AU.setMusic(S.music);syncSettings();}
 }
@@ -12595,10 +14372,14 @@ function tick(dt,noRender){
   G.dt=dt;
   if(G.state!=='paused'){G.time+=dt;G.frame++;}
   if(G.state==='playing'){
-    updVert(dt);updatePlayer(dt);updateWeapons(dt);updateViewModel(dt);
-    updEnemies(dt);updBolts(dt);updBreak(dt);updPickups(dt);updateMission(dt);updInteract(dt);updSaberCharge(dt);updFx(dt);
-    if(G.state==='playing')updHUD(dt);
-  }else if(G.state==='title')attract(dt);
+    if(ON.active){onlineTick(dt);}
+    else{
+      updVert(dt);updatePlayer(dt);updateWeapons(dt);updateViewModel(dt);
+      updEnemies(dt);updBolts(dt);updBreak(dt);updPickups(dt);updateMission(dt);updInteract(dt);updSaberCharge(dt);updFx(dt);
+      if(G.state==='playing')updHUD(dt);
+    }
+  }else if(G.state==='online-admin'){onlineAdminTick(dt);}
+  else if(G.state==='title')attract(dt);
   if(G.state!=='playing'&&AU.saberHum)AU.saberHum(false);       // 暂停 / 阵亡 / 标题 / 结算:光剑嗡鸣静音
   if(G.state!=='paused')envUpdate();
   dmgFlash=Math.max(0,dmgFlash-dt*1.6);
@@ -12627,7 +14408,7 @@ async function boot(){
     setupComposer();onResize();initInput();initHUD();initMenus();initTouch();
     resetMission();bindEnv();G.state='title';VM.visible=false;setProgress(0.9,'预热着色器…');await nextFrame();
     attract(0.016);renderFrame();setProgress(1,'就绪');await nextFrame();
-    showScreen('screen-title');bootOK=true;addEventListener('resize',onResize);
+    showScreen('screen-title');bootOK=true;onlineBoot();addEventListener('resize',onResize);
     lastT=performance.now();if(!G.test)requestAnimationFrame(frame);
   }catch(e){
     console.error(e);window.NB_ERROR=String((e&&e.stack)||e);
@@ -12635,9 +14416,10 @@ async function boot(){
   }
 }
 // 调试 / 自动化测试接口
-window.NB={G,player,ENEMIES,relays,keys,mouse,S,AU,NAV,WEAPONS,WS,saber,pickups,GUNS,
+window.NB={G,player,ENEMIES,relays,keys,mouse,S,AU,NAV,WEAPONS,WS,saber,pickups,GUNS,colliders,BLD,BLDS,MAPRECT,SPAWN_PTS,
   get curW(){return curW;},
   saberConst:{MAX:SABER_MAX,LEN:SABER_LEN,LABEL:SABER_LABEL,DRAIN:SABER_DRAIN,HIT_COST:SABER_HIT_COST,DMG:SABER_DMG},
+  online:ON,
   get ready(){return bootOK;},get err(){return window.NB_ERROR||null;},get scene(){return scene;},get camera(){return camera;},
   // 调试:从屏幕坐标发射射线,报告命中的网格(用于排查画面里的可疑物体)
   probe(nx,ny){
