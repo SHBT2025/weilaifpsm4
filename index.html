@@ -268,6 +268,7 @@ button.online-btn:hover{background:linear-gradient(90deg,rgba(255,61,139,.5),rgb
 #robot-hud .rb-row .bar i{position:absolute;left:0;top:0;bottom:0;width:100%;transition:width .12s linear}
 #robot-hud .bar.rbhp i{background:linear-gradient(90deg,#ffb020,#ff5a3c)}
 #robot-hud .bar.rbarmor i{background:linear-gradient(90deg,#ff7a1a,#ffd08a)}
+#robot-hud .bar.rbmag i{background:linear-gradient(90deg,#ffd23d,#ff9a1a)}
 #robot-hud .rb-stats{display:flex;gap:14px;margin-top:9px;font-size:12px;color:#cfe6f5}
 #robot-hud .rb-stats b{color:#fff;font-family:Consolas,monospace}
 #robot-hud .rb-stats b.ok{color:#7dffc0}
@@ -427,8 +428,9 @@ button.rb-unit:hover{border-color:#ff7a1a;background:linear-gradient(160deg,rgba
     <div class="rb-top"><span class="tag">机器大军 //</span><span id="rb-name">巡猎者 · 机器狗</span></div>
     <div class="rb-row"><span class="lbl">机体</span><div class="bar rbhp"><i id="rb-fill"></i></div><span id="rb-hp" class="num">150</span></div>
     <div class="rb-row" id="rb-armor-row"><span class="lbl">装甲</span><div class="bar rbarmor"><i id="rb-afill"></i></div><span id="rb-armor" class="num">60</span></div>
+    <div class="rb-row" id="rb-mg-row"><span class="lbl">机枪</span><div class="bar rbmag"><i id="rb-mgfill"></i></div><span id="rb-mgammo" class="num">300</span></div>
     <div class="rb-stats"><span>击杀 <b id="rb-kills">0</b></span><span>损失 <b id="rb-deaths">0</b></span><span>信号 <b id="rb-sig" class="ok">就绪</b></span></div>
-    <div class="rb-keys" id="rb-keys"><b>WASD</b> 移动 · <b>空格</b> 跳跃 · <b>左键</b> 扑击 · <b>Shift</b> 冲刺 · <b>L</b> 呼叫支援 · <b>Tab</b> 统计</div>
+    <div class="rb-keys" id="rb-keys"><b>WASD</b> 移动 · <b>空格</b> 跳跃 · <b>左键</b> 机枪 · <b>右键/F</b> 扑击 · <b>P</b> 视角 · <b>Shift</b> 冲刺 · <b>L</b> 呼叫支援 · <b>Tab</b> 统计</div>
   </div>
 </div>
 
@@ -508,11 +510,11 @@ button.rb-unit:hover{border-color:#ff7a1a;background:linear-gradient(160deg,rgba
         </div>
         <div id="ol-auth">
           <div class="seg ol-tabs" id="ol-tabs"><button data-olt="login" class="on">登录</button><button data-olt="reg">注册</button></div>
-          <div class="ol-field"><input id="ol-u" maxlength="24" autocomplete="username" placeholder="用户名（8 位以上：字母 / 数字 / 下划线 / 中文）" spellcheck="false"></div>
-          <div class="ol-field"><input id="ol-p" type="password" maxlength="72" autocomplete="current-password" placeholder="密码（8 位以上）"></div>
+          <div class="ol-field"><input id="ol-u" maxlength="24" autocomplete="username" placeholder="用户名（3~24 位：字母 / 数字 / 下划线 / 中文 / 短横线 / 点）" spellcheck="false"></div>
+          <div class="ol-field"><input id="ol-p" type="password" maxlength="72" autocomplete="current-password" placeholder="密码（6 位以上）"></div>
           <div class="ol-auth-row"><button id="ol-submit" class="mini primary">登录</button><span id="ol-auth-msg" class="ol-msg"></span></div>
         </div>
-        <div class="ol-note">无需注册：直接点右侧「以游客身份参战」即可进入。注册用户（用户名与密码均 8 位以上，无需邮箱验证）会记录 <b>击杀 / 死亡 / 积分 / 最高波次</b>。</div>
+        <div class="ol-note">无需注册：直接点右侧「以游客身份参战」即可进入。注册用户（用户名 3~24 位、密码 6 位以上，无需邮箱验证）会记录 <b>击杀 / 死亡 / 积分 / 最高波次</b>。</div>
       </div>
       <div class="ol-right">
         <div class="ol-sec-t">当前战况 <small>单一房间 · 实时刷新</small></div>
@@ -533,10 +535,10 @@ button.rb-unit:hover{border-color:#ff7a1a;background:linear-gradient(160deg,rgba
     <h2>机器大军 · 选择单位<small>ROBOT ARMY · MACHINE UPLINK</small></h2>
     <div class="ol-status"><span id="rb-conn" class="dot">连接中…</span><span id="rb-room">—</span></div>
     <div class="rb-pick">
-      <button id="rb-pick-dog" class="rb-unit"><b>巡猎者</b><small>机械狗 · 地面高机动 · 近身扑击 · 可进建筑爬楼梯</small></button>
+      <button id="rb-pick-dog" class="rb-unit"><b>巡猎者</b><small>机械狗 · 背挂机枪连发 + 扑击撞碎玻璃/撞飞道具 · 需到补给点补弹 · P 切第一/第三人称</small></button>
       <button id="rb-pick-drone" class="rb-unit"><b>黄蜂</b><small>无人机 · 空中压制 · 远程射击 · 无视地形</small></button>
     </div>
-    <div class="ol-note">无需注册，点选单位直接加入机器阵营。进场后：<b>左键</b> 攻击；<b>L</b> 发信号呼叫周围机器包抄人类；被击毁后 <b>3 秒</b> 自动从另一台机器身上复活。</div>
+    <div class="ol-note">无需注册，点选单位直接加入机器阵营。机械狗：<b>左键</b> 背挂机枪连发（弹药 300，打光后到<span style="color:#ffd23d">楼内每层楼梯口 / 街道黄色光柱补给点</span>补满，人类也能在补给点补满步枪弹药）；<b>右键 / F</b> 扑击（空中扑击可撞碎玻璃穿过去、撞飞汽油桶和货箱）；<b>P</b> 切换第一/第三人称；<b>L</b> 发信号呼叫周围机器包抄人类；被击毁后 <b>3 秒</b> 自动从另一台机器身上复活。</div>
     <div id="rb-err" class="ol-msg"></div>
     <div class="btns"><button data-act="robot-close">返回标题</button></div>
   </div>
@@ -1765,6 +1767,8 @@ const AU={ctx:null,ok:false,intensity:0.2,nextBeat:0,beat:0,
     return g;
   },
   rifle(){ this.nburst(0.11,0.5,'bandpass',1900,0.8); this.tone('square',210,55,0.09,0.3); this.nburst(0.03,0.34,'highpass',5000,0.7); },
+  mg(pos){ const b=this.at(pos); if(!b) return; this.nburst(0.06,0.4,'bandpass',2300,0.9,0,b); this.tone('square',190,70,0.05,0.22,0,b); this.nburst(0.02,0.26,'highpass',5200,0.8,0,b); },
+  mgLocal(){ this.nburst(0.06,0.42,'bandpass',2100,0.9); this.tone('square',180,65,0.05,0.24); this.nburst(0.02,0.28,'highpass',5200,0.8); },
   pistol(){ this.nburst(0.08,0.42,'bandpass',2600,0.9); this.tone('triangle',420,90,0.07,0.3); this.nburst(0.02,0.3,'highpass',6500,0.7); },
   dry(){ this.nburst(0.02,0.2,'highpass',3500,1); },
   reload(){ this.nburst(0.03,0.25,'highpass',2500,1,0.15); this.tone('square',180,120,0.03,0.08,0.15); this.nburst(0.04,0.3,'bandpass',1500,2,0.85); this.tone('square',260,200,0.03,0.1,0.9); },
@@ -7543,23 +7547,27 @@ function brkDestroy(it){
 // 爆炸:特效 + 伤害(敌人 / 玩家)+ 连锁引爆 + 掀飞附近的道具
 function blast(x,y,z,R,dmg,src){
   BRK.stat.blasts++;
+  // 联机模式: 伤害由服务器权威结算, 本地爆炸只保留特效 / 可破坏物连锁, 不能伤到本地残留玩家或代理机体
+  const onl=typeof ON!=='undefined'&&ON.active;
   explode(_bp.set(x,y,z),R/6.5);
   alertNoise(_bp,48);
-  for(const e of ENEMIES){
-    if(!e.alive)continue;
-    const ey=e.pos.y+(e.kind==='drone'?0:0.8),d=Math.hypot(e.pos.x-x,ey-y,e.pos.z-z);
-    if(d>R)continue;
-    const f=1-d/R;e.hp-=dmg*f;e.barT=2.2;if(!e.alerted)alertEnemy(e);e.lastSeen.copy(player.pos);
-    if(e.hp<=0)killEnemy(e);
-    else{e.stun=Math.max(e.stun,1.4*f);if(e.kind==='drone')e.vel.y+=3*f;}
-  }
-  const pp=player.pos,py=pp.y+0.9,pd=Math.hypot(pp.x-x,py-y,pp.z-z);
-  if(pd<R&&!player.dead&&los(x,y+0.2,z,pp.x,py,pp.z)){
-    const f=1-pd/R;
-    hurtPlayer(dmg*f*0.55,_bp);
-    const il=1/Math.max(0.3,pd);
-    player.vel.x+=(pp.x-x)*il*9*f;player.vel.z+=(pp.z-z)*il*9*f;player.vel.y=Math.max(player.vel.y,4.5*f);player.onGround=false;
-    player.shake=Math.max(player.shake,1);
+  if(!onl){
+    for(const e of ENEMIES){
+      if(!e.alive)continue;
+      const ey=e.pos.y+(e.kind==='drone'?0:0.8),d=Math.hypot(e.pos.x-x,ey-y,e.pos.z-z);
+      if(d>R)continue;
+      const f=1-d/R;e.hp-=dmg*f;e.barT=2.2;if(!e.alerted)alertEnemy(e);e.lastSeen.copy(player.pos);
+      if(e.hp<=0)killEnemy(e);
+      else{e.stun=Math.max(e.stun,1.4*f);if(e.kind==='drone')e.vel.y+=3*f;}
+    }
+    const pp=player.pos,py=pp.y+0.9,pd=Math.hypot(pp.x-x,py-y,pp.z-z);
+    if(pd<R&&!player.dead&&los(x,y+0.2,z,pp.x,py,pp.z)){
+      const f=1-pd/R;
+      hurtPlayer(dmg*f*0.55,_bp);
+      const il=1/Math.max(0.3,pd);
+      player.vel.x+=(pp.x-x)*il*9*f;player.vel.z+=(pp.z-z)*il*9*f;player.vel.y=Math.max(player.vel.y,4.5*f);player.onGround=false;
+      player.shake=Math.max(player.shake,1);
+    }
   }
   for(const it of BRK.items){
     if(!it.alive||it===src)continue;
@@ -8837,7 +8845,12 @@ function onKey(c){
   else if(c==='Digit2')switchWeapon(1);
   else if(c==='Digit3')switchWeapon(2);
   else if(c==='KeyF')emp();
-  else if(c==='KeyP'||(c==='Escape'&&!pointerLocked))pauseGame();
+  else if(c==='KeyP'){
+    // 联机机器狗: P 切换第一/第三人称视角; 其余情况保持原功能(暂停)
+    if(typeof ON!=='undefined'&&ON.active&&ON.mode==='robot'&&ON.rb&&typeof olToggleRobotView==='function'){olToggleRobotView();return;}
+    pauseGame();
+  }
+  else if(c==='Escape'&&!pointerLocked)pauseGame();
 }
 function initInput(){
   addEventListener('keydown',e=>{
@@ -10993,6 +11006,28 @@ function striderTpl(){
     b.add(K.sphere(0.078,14,10),M.core,0,0.80,0.445);
   });
 
+  // ---------- 背挂小口径机枪(右肩后上方, 沿 +Z 指向前方; 机器狗玩家用左键连发) ----------
+  t.part('mg',b=>{
+    const GX=0.215,GY=1.075,GZ=0.06;
+    b.add(K.plate(0.20,0.36,0.032,0.030,0.006),M.frame,GX,GY,GZ-0.02,-Math.PI/2,0,0);   // 背部安装座
+    for(const sx of[-1,1])b.add(K.box(0.032,0.085,0.11,0.006),M.frame,GX+sx*0.095,GY+0.055,GZ-0.06); // 侧耳支架
+    b.add(K.box(0.085,0.10,0.12,0.010),M.frame,GX,GY+0.095,GZ+0.02);                       // 俯仰支座
+    b.add(K.cyl(0.036,0.17,12,0.006),M.frame,GX,GY+0.135,GZ+0.02,0,0,Math.PI/2);           // 俯仰轴
+    b.add(K.box(0.105,0.125,0.46,0.014),M.frame,GX,GY+0.135,GZ+0.14);                      // 机匣
+    b.add(K.plate(0.096,0.30,0.022,0.020,0.005),M.armor,GX,GY+0.207,GZ+0.10,-Math.PI/2,0,0);// 机匣顶盖
+    b.add(K.box(0.125,0.155,0.20,0.014),M.accent,GX,GY+0.115,GZ-0.19);                     // 弹链箱(橙色)
+    b.add(K.box(0.128,0.034,0.205,0.006),M.hazard,GX,GY+0.174,GZ-0.19);                    // 弹箱警示条
+    for(let i=0;i<4;i++)b.add(K.box(0.040,0.030,0.060,0.005),M.cable,GX+0.012,GY+0.108,GZ-0.068+i*0.046); // 弹链
+    b.add(K.sleeve(0.040,0.010,0.22,14,0.005),M.frame,GX,GY+0.135,GZ+0.44,Math.PI/2,0,0);  // 散热护筒
+    for(let i=0;i<4;i++)b.add(K.sleeve(0.046,0.014,0.018,12,0.003),M.frame,GX,GY+0.135,GZ+0.365+i*0.050,Math.PI/2,0,0); // 散热环
+    b.add(K.cyl(0.021,0.46,10,0.004),M.steel,GX,GY+0.135,GZ+0.58,Math.PI/2,0,0);            // 枪管
+    b.add(K.cyl(0.031,0.07,10,0.006),M.frame,GX,GY+0.135,GZ+0.79,Math.PI/2,0,0);            // 消焰器
+    b.add(K.box(0.055,0.075,0.055,0.008),M.frame,GX-0.085,GY+0.155,GZ+0.30);                // 侧挂瞄准镜
+    b.add(K.sphere(0.020,10,6),M.lens,GX-0.115,GY+0.155,GZ+0.322);
+    sFace(b,B2,M.armor,GX,GY+0.233,GZ-0.02,0,1,0);
+    sGreeble(b,M.frame,GX+0.02,GY+0.16,GZ+0.02,0,0,0,71,3);
+  });
+
   // ---------- 头部:骨架 / 下颌 / 电磁发射器(低伏前伸的捕食者头型) ----------
   t.part('head',b=>{
     b.add(K.sphere(0.082,14,10),M.frame,0,0,0.02);                          // 颈球关节
@@ -11149,6 +11184,9 @@ function buildStrider(){
         haz=addPart('hazard',body),cab=addPart('cable',body);
   const chest=addPart('chest',body),flankL=addPart('flankL',body),flankR=addPart('flankR',body);
   const core=addPart('core',body);core.visible=false;
+  // 背挂机枪 + 枪口锚点(供联机机器狗曳光/枪口火花定位)
+  const mg=addPart('mg',body);
+  const mgTip=new THREE.Object3D();mgTip.name='mgTip';mgTip.position.set(0.215,1.21,0.86);body.add(mgTip);
   // 尾(两级摆动):tailPivot → tailTipPivot
   const tailPivot=new THREE.Group();tailPivot.name='tailPivot';tailPivot.position.set(0,0.90,-0.60);body.add(tailPivot);
   addPart('tail',tailPivot);
@@ -11191,7 +11229,7 @@ function buildStrider(){
       if(PS&&PS.spark)sparks(pt.x,pt.y,pt.z,0,1,0,18,5,0xff7a1a);
     },
     body,head,chest,flankL,flankR,tailPivot,tailTipPivot,eye,muzzle,
-    decals,frame,armor,panel,cab,haz,
+    decals,frame,armor,panel,cab,haz,mg,mgTip,
     imThigh,imThighA,imShin,imShinA,imFoot,imPad,imRod,
     vis:null
   };
@@ -11207,7 +11245,7 @@ function buildStrider(){
   // 30_actors.js 里 e.parts = buildStrider() 的返回值,因此 plates / core / onArmorBreak
   // 同时暴露在顶层和 parts 下,两种写法都能工作。
   return {g,eyeMat,bar:bar.bar,fg:bar.fg,parts,
-    plates:parts.plates,core,onArmorBreak:parts.onArmorBreak,head,legs:null};
+    plates:parts.plates,core,onArmorBreak:parts.onArmorBreak,head,mg,mgTip,legs:null};
 }
 
 // 取动画用的零件包:兼容 e.parts = 整个返回值 或 e.parts = 返回值.parts 两种写法
@@ -12235,6 +12273,14 @@ function scorch(x,y,z,r){
   const m=SCORCHES[scorchI++%SCORCHES.length];
   m.position.set(x,y+0.012,z);m.rotation.z=Math.random()*TAU;m.scale.set(r*2,r*2,1);m.visible=true;m.material.opacity=0.92;m.userData.t=28;
 }
+// 焦痕贴片只能贴在水平面上: 中心 + 四向采样地面高度, 高差超过 0.1m(楼梯台阶 / 斜坡 / 跨层边缘)就不贴,
+// 否则一张水平贴片会悬空横插在台阶中间
+function scorchFlat(x,z,y,r){
+  const d=Math.max(0.8,r*0.45),pts=[[0,0],[d,0],[-d,0],[0,d],[0,-d]];
+  let mn=1e9,mx=-1e9;
+  for(const q of pts){const g=groundAt(x+q[0],z+q[1],0.35,y);if(g<mn)mn=g;if(g>mx)mx=g;}
+  return mx-mn<=0.1;
+}
 
 // ---------- 冲击波(屏幕空间折射环) ----------
 const SHOCKS=[];let shockI=0;
@@ -12400,7 +12446,7 @@ function explode(p,s){
       const a=i/nd*TAU+Math.random()*0.35,sp=(5.5+Math.random()*3.5)*s,c=Math.cos(a),n=Math.sin(a);
       emit(PS.smoke,px+c*0.5*s,gy+0.18,pz+n*0.5*s,c*sp,0.5+Math.random()*0.9,n*sp,0.75+Math.random()*0.6,0.9*s,0.52,0.49,0.45,0.55,-0.12,2.7,2.3);
     }
-    scorch(px,gy,pz,2.9*s);
+    if(scorchFlat(px,pz,py+0.3,2.9*s))scorch(px,gy,pz,2.9*s);
   }
   for(let i=0;i<3;i++){                                                                            // 二次爆点(噼啪的余爆)
     const ox=(Math.random()-0.5)*2.4*s,oy=Math.random()*1.4*s,oz=(Math.random()-0.5)*2.4*s;
@@ -12733,12 +12779,13 @@ const ON={
   ws:null,connected:false,conn:'off',pingAcc:0,pingAt:0,rtt:0,
   pid:0,name:'',guest:true,admin:false,token:'',stats:null,kind:'human',myBid:0,
   lobbyOpen:false,robotOpen:false,adminMode:false,tabDown:false,sbT:0,
-  authMode:'login',authPending:false,restSec:30,
-  roster:null,frameN:0,wave:1,phase:'waiting',phaseEnd:0,skew:0,maxH:20,online:0,bots:{d:0,u:0},
+  authMode:'login',authPending:false,authReq:0,authSeq:0,restSec:30,
+  roster:null,frameN:0,wave:1,phase:'waiting',phaseEnd:0,nextWaveAt:0,waveMs:180000,skew:0,maxH:20,online:0,bots:{d:0,u:0},
   humanNames:new Map(),robotNames:new Map(),hPos:new Map(),
   proxies:new Map(),avatars:new Map(),nameTex:new Map(),
   feed:[],feedT:0,feedDirty:false,
   rb:null,acam:null,adrag:false,alastX:0,alastY:0,amdx:0,amdy:0,
+  rbFp:false,mgMax:300,stations:[],stationRoot:null,stationMats:null,supCool:0,supMsgT:-9,
   bill:null,avMats:null,
   lastTot:undefined,srvHp:100,srvShield:50,deadLeft:0,
   posT:0,topT:0,radarT:0,reconnectT:0,timeNow:0,
@@ -12753,6 +12800,9 @@ function olStoreSet(o){try{localStorage.setItem('rd_online_v1',JSON.stringify(o)
 function olStoreDel(){try{localStorage.removeItem('rd_online_v1');}catch(e){}}
 function olServerNow(){return Date.now()+(ON.skew||0);}
 function olLeftSec(){const ph=ON.phase;if(ph!=='rest'&&ph!=='gameover')return 0;return Math.max(0,Math.ceil(((ON.phaseEnd||0)-olServerNow())/1000));}
+// 下一波固定倒计时(秒): 每 waveMs(默认 180s) 无论场上机器是否清完都会来下一波
+function olNextWaveSec(){const t=ON.nextWaveAt||0;if(!t||ON.phase!=='wave')return 0;return Math.max(0,Math.ceil((t-olServerNow())/1000));}
+function olFmtSec(s){s=Math.max(0,s|0);const m=Math.floor(s/60),r=s%60;return m+':'+(r<10?'0':'')+r;}
 function olPhaseName(ph,w){
   if(ph==='waiting')return '等待玩家';
   if(ph==='rest')return w>1?'休息中':'准备中';
@@ -12805,6 +12855,7 @@ function onlineConnect(){
   ws.onclose=function(){
     if(ON.ws!==ws)return;
     ON.ws=null;ON.connected=false;ON.rtt=0;ON.pingAt=0;
+    if(ON.authPending){ON.authPending=false;ON.authReq=0;const am=$('ol-auth-msg');if(am){am.className='ol-msg';am.textContent='连接断开，请重试';}}
     olSetConn('off');
     const inGame=ON.active||ON.adminMode;
     if(inGame){
@@ -12818,7 +12869,7 @@ function onlineConnect(){
   ws.onerror=function(){};
 }
 function onlineDisconnect(){
-  ON.reconnectT=0;ON.wantJoin=null;ON.joining=false;
+  ON.reconnectT=0;ON.wantJoin=null;ON.joining=false;ON.authPending=false;ON.authReq=0;
   if(ON.ws){const w=ON.ws;ON.ws=null;try{w.onclose=null;}catch(e){}try{w.close();}catch(e){}}
   ON.connected=false;ON.pingAt=0;olSetConn('off');
 }
@@ -12834,10 +12885,13 @@ function olOnMsg(m){
   if(t==='f'){olOnFrame(m);return;}
   if(t==='spawn'){olOnDirectSpawn(m);return;}
   if(t==='ev'){olOnEv(m);return;}
+  if(t==='supz'){olSetStations(m.list||[]);return;}
+  if(t==='sup'){olOnSup(m);return;}
+  if(t==='ammo'){olOnAmmo(m);return;}
   // welcome / left 等无需处理
 }
 function olOnAuth(m){
-  const wasPending=ON.authPending;ON.authPending=false;
+  const wasPending=ON.authPending;ON.authPending=false;ON.authReq=0;
   const msg=$('ol-auth-msg');
   if(m.ok){
     if(!m.name){ // logout 回执
@@ -12861,7 +12915,7 @@ function olOnAuth(m){
 }
 function olOnRoster(m){
   ON.roster=m;
-  ON.wave=m.w|0;ON.phase=m.ph||'waiting';ON.phaseEnd=m.end||0;ON.maxH=m.maxH||20;ON.online=m.online||0;
+  ON.wave=m.w|0;ON.phase=m.ph||'waiting';ON.phaseEnd=m.end||0;ON.nextWaveAt=m.nw||0;ON.waveMs=m.waveMs||ON.waveMs;ON.maxH=m.maxH||20;ON.online=m.online||0;
   ON.bots.d=(m.bots&&m.bots.d)||0;ON.bots.u=(m.bots&&m.bots.u)||0;
   if(m.now)ON.skew=m.now-Date.now();
   const hnm=new Map(),rnm=new Map();
@@ -12886,7 +12940,8 @@ function olOnJoined(m){
   olClearAvatars();olClearFeed();
   for(const p of pickups){if(p&&p.group){p.group.visible=false;p.active=false;}}
   if(you.team==='admin'){olStartAdmin();return;}
-  ON.active=true;ON.paused=false;ON.adminMode=false;
+  ON.active=true;ON.paused=false;ON.adminMode=false;ON.supCool=0;
+  if(ON.stationRoot)ON.stationRoot.visible=true;
   $('admin-panel').classList.add('hidden');
   $('online-pause').classList.add('hidden');
   $('scoreboard').classList.add('hidden');ON.tabDown=false;
@@ -12914,10 +12969,11 @@ function olOnJoined(m){
     const sp=m.spawn||{x:0,y:0,z:0,bid:0};
     ON.myBid=sp.bid|0;
     ON.rb=olMkRb(ON.kind,sp.x,sp.y,sp.z);
+    if(ON.kind==='dog'&&you.ammo!==undefined)ON.rb.mgAmmo=Math.max(0,you.ammo|0);
     const pe=olEnsureProxy(ON.kind==='drone'?1:0,ON.myBid,sp.x,sp.y,sp.z,ON.rb.yaw);
     pe.ctrl=ON.pid;pe.pos.set(sp.x,sp.y,sp.z);pe._tp.set(sp.x,sp.y,sp.z);
     olRobotHudStatic();
-    banner(ON.kind==='drone'?'黄蜂无人机 · 接入':'巡猎者机械狗 · 接入','左键攻击 · L 呼叫支援 · 被击毁后 3 秒从另一台机器复活',3.6);
+    banner(ON.kind==='drone'?'黄蜂无人机 · 接入':'巡猎者机械狗 · 接入',ON.kind==='drone'?'左键攻击 · L 呼叫支援 · 被击毁后 3 秒从另一台机器复活':'左键机枪 · 右键/F 扑击 · P 切换视角 · L 呼叫支援 · 被击毁后 3 秒从另一台机器复活',3.8);
   }
   lastT=performance.now();
   if(!G.test)lockPointer();
@@ -12929,8 +12985,9 @@ function olRobotHudStatic(){
   $('rb-name').textContent=drone?'黄蜂 · 无人机':'巡猎者 · 机械狗';
   $('rb-keys').innerHTML=drone
     ?'<b>WASD</b> 飞行 · <b>空格</b> 上升 · <b>C</b> 下降 · <b>左键</b> 射击 · <b>Shift</b> 加速 · <b>L</b> 呼叫支援 · <b>Tab</b> 统计'
-    :'<b>WASD</b> 移动 · <b>空格</b> 跳跃 · <b>左键</b> 扑击 · <b>Shift</b> 冲刺 · <b>L</b> 呼叫支援 · <b>Tab</b> 统计';
+    :'<b>WASD</b> 移动 · <b>空格</b> 跳跃 · <b>左键</b> 机枪 · <b>右键/F</b> 扑击 · <b>P</b> 视角 · <b>Shift</b> 冲刺 · <b>L</b> 呼叫支援 · <b>Tab</b> 统计';
   $('rb-armor-row').style.display=drone?'none':'';
+  const mr=$('rb-mg-row');if(mr)mr.style.display=drone?'none':'';
 }
 
 // ---------------------------------------------------------------- 事件
@@ -12943,37 +13000,38 @@ function olOnEv(m){
   if(e==='join'){olFeed(m.team==='robot'?'sys':'good',(m.team==='robot'?'机器大军接入：':'抵抗军加入：')+(m.name||'玩家'));return;}
   if(e==='leave'){olFeed('sys',(m.name||'玩家')+' 离开了战场');return;}
   if(e==='wave'){
-    ON.wave=m.n|0;ON.phase='wave';ON.phaseEnd=0;
+    ON.wave=m.n|0;ON.phase='wave';ON.phaseEnd=0;ON.nextWaveAt=m.nw||0;
     olFeed('wave','第 '+m.n+' 波来袭 · 机械犬 '+m.dogs+' · 无人机 '+m.drones);
     if(ON.mode==='human'||ON.mode==='robot')banner('第 '+m.n+' 波','机械犬 '+m.dogs+' · 无人机 '+m.drones,3.0);
     if(ON.mode==='human')radio('指挥部','第 '+m.n+' 波来袭,机械犬 '+m.dogs+' 台、无人机 '+m.drones+' 架。守住!');
     return;
   }
   if(e==='clear'){
-    ON.phase='rest';
-    olFeed('wave','第 '+m.n+' 波 · 全部机器已肃清');
-    if(ON.mode==='human'||ON.mode==='robot')banner('第 '+m.n+' 波已肃清','整备防线 · 下一波即将到来',2.8);
+    // 清场只发奖励与播报: 阶段仍是 wave, 下一波固定倒计时照常走
+    if(m.nw)ON.nextWaveAt=m.nw;
+    olFeed('wave','第 '+m.n+' 波 · 场上机器已肃清（下一波仍会按时抵达）');
+    if(ON.mode==='human'||ON.mode==='robot')banner('第 '+m.n+' 波已肃清','下一波按倒计时抵达 · 抓紧补给',2.8);
     return;
   }
   if(e==='rest'){
-    ON.wave=m.next|0;ON.phase='rest';ON.phaseEnd=olServerNow()+(m.left||0);
+    ON.wave=m.next|0;ON.phase='rest';ON.phaseEnd=olServerNow()+(m.left||0);ON.nextWaveAt=0;
     if(m.next<=1){if(ON.mode==='human'||ON.mode==='robot')banner('准备迎战','第 1 波即将来袭',2.4);}
     else olFeed('wave','第 '+m.next+' 波 · '+Math.round((m.left||0)/1000)+' 秒后抵达');
     return;
   }
   if(e==='wipe'){
-    ON.phase='gameover';ON.phaseEnd=olServerNow()+3000;
+    ON.phase='gameover';ON.phaseEnd=olServerNow()+3000;ON.nextWaveAt=0;
     olFeed('bad','人类抵抗军全灭 · 重置至第 1 波');
     if(ON.mode==='human'||ON.mode==='robot')banner('人类全灭','抵抗失败 · 即将从第 1 波重新开始',3.0);
     return;
   }
   if(e==='reset'){
-    ON.wave=1;
+    ON.wave=1;ON.nextWaveAt=0;
     olFeed('sys','战场重置 · 回到第 1 波');
     return;
   }
   if(e==='waiting'){
-    ON.phase='waiting';ON.wave=1;ON.phaseEnd=0;
+    ON.phase='waiting';ON.wave=1;ON.phaseEnd=0;ON.nextWaveAt=0;
     if(ON.mode==='robot'&&ON.rb){
       ON.rb.alive=false;ON.rb.deadWait=true;ON.rb.lungeT=0;ON.deadLeft=0;
       $('ol-dead-t').textContent='等待人类加入';
@@ -13040,7 +13098,27 @@ function olOnFx(m){
     olBeam(a,b,4.6,2.4,0.8,0.075);
     sparks(b.x,b.y,b.z,0,0,0,m.hit?10:4,4.2,0xffb060);
     const pe=ON.proxies.get(m.id|0);if(pe&&pe.kind==='strider')pe.lunge=0.34;
+    // 命中本地人类: 击退 + 震屏 + 闷响(给人"被撞飞"的打击感)
+    if(m.hit&&(m.tp|0)===ON.pid&&ON.mode==='human'&&!player.dead){
+      const dx=player.pos.x-(+m.x||0),dz=player.pos.z-(+m.z||0),d=Math.hypot(dx,dz)||1;
+      player.vel.x=dx/d*10.5;player.vel.z=dz/d*10.5;player.vel.y=Math.max(player.vel.y,3.6);player.onGround=false;
+      player.shake=Math.max(player.shake,0.9);dmgFlash=Math.min(1,dmgFlash+0.35);
+      if(typeof AU.thud==='function')AU.thud(player.pos,1.2);
+      if(typeof AU.hurt==='function')AU.hurt();
+    }
     if(typeof AU.tele==='function'&&(m.ctrl|0)!==ON.pid&&a.distanceTo(camera.position)<34)AU.tele(a,false);
+  }else if(m.f==='mg'){
+    // 背挂机枪曳光 + 枪口火花; 自己发射的那一发已经在本地画过, 跳过避免重复
+    if((m.ctrl|0)!==ON.pid){
+      olBeam(a,b,4.8,2.6,0.7,0.032);
+      sparks(a.x,a.y,a.z,0,0,0,3,2.6,0xffd27a);
+      if(a.distanceTo(camera.position)<38&&typeof AU.mg==='function')AU.mg(a);
+    }
+    if(m.hit){
+      sparks(b.x,b.y,b.z,0,0,0,5,3.4,0xffd27a);
+      if((m.tp|0)===ON.pid&&ON.mode==='human'&&!player.dead){player.shake=Math.max(player.shake,0.14);}
+    }
+    if(typeof AU.eshot==='function'&&(m.ctrl|0)!==ON.pid&&b.distanceTo(camera.position)<30)AU.eshot(b,true);
   }else if(m.f==='bolt'){
     olBeam(a,b,4.2,0.6,1.8,0.06);
     sparks(b.x,b.y,b.z,0,0,0,m.hit?8:3,3.6,0xff5d8f);
@@ -13058,6 +13136,7 @@ function olOnFrame(f){
   ON.frameN++;
   if(f.now)ON.skew=(+f.now)-Date.now();
   ON.wave=f.w|0;ON.phase=f.ph||ON.phase;ON.phaseEnd=f.end||0;
+  if(f.nw!==undefined)ON.nextWaveAt=+f.nw||0;
   // 人类位置表(机器玩家瞄准 / 雷达 / 头像)
   const hPos=new Map();
   const hs=f.h||[];
@@ -13253,7 +13332,7 @@ function olApplyHumanSpawn(m,initial){
   WS[1].mag=WEAPONS[1].mag;WS[1].reserve=Infinity;
   curW=0;if(typeof gunVis==='function')gunVis();
   mouse.fire=false;mouse.ads=false;mouse.dx=0;mouse.dy=0;dmgFlash=0;
-  ON.lastTot=undefined;ON.srvHp=100;ON.srvShield=50;ON.deadLeft=0;ON.posT=0;
+  ON.lastTot=undefined;ON.srvHp=100;ON.srvShield=50;ON.deadLeft=0;ON.posT=0;ON.supCool=0;
   $('ol-dead').classList.remove('on');
   if(camera.fov!==S.fov){camera.fov=S.fov;camera.updateProjectionMatrix();updScale();}
   camera.position.set(p.pos.x,p.pos.y+p.h-0.12,p.pos.z);camera.rotation.set(0,p.yaw,0);camera.updateMatrixWorld(true);
@@ -13289,7 +13368,9 @@ function olMkRb(kind,x,y,z){
     yaw:cy+Math.PI,camYaw:cy,camPitch:drone?-0.12:-0.16,onGround:!drone,
     hp:drone?60:150,maxHp:drone?60:150,armor:drone?0:60,alive:true,
     lungeT:0,lungeDX:0,lungeDZ:0,lungeCD:1.6,atkCD:2.4,sigCD:0,walk:0,
-    jumpHeld:false,fireHeld:false,deadWait:false};
+    jumpHeld:false,fireHeld:false,deadWait:false,
+    mgAmmo:ON.mgMax,mgMax:ON.mgMax,mgCool:0,shake:0,mgDryT:0,supCool:0,dryMsgT:-9,
+    lungeHeld:false,lungeHit:new Set()};
 }
 function olRobotDied(sec){
   const rb=ON.rb;if(!rb||!rb.alive)return;
@@ -13306,6 +13387,7 @@ function olRobotRespawn(m){
   ON.kind=kind;ON.myBid=m.bid|0;ON.deadLeft=0;
   for(const [bid,e] of [...ON.proxies]){if(e.ctrl===ON.pid&&bid!==ON.myBid){olRemoveProxy(e);ON.proxies.delete(bid);}}
   ON.rb=olMkRb(kind,+m.x||0,+m.y||0,+m.z||0);
+  if(kind==='dog'&&m.ammo!==undefined)ON.rb.mgAmmo=Math.max(0,m.ammo|0);
   const e=olEnsureProxy(kind==='drone'?1:0,ON.myBid,+m.x||0,+m.y||0,+m.z||0,ON.rb.yaw);
   e.ctrl=ON.pid;e.pos.set(+m.x||0,+m.y||0,+m.z||0);e._tp.copy(e.pos);e.hp=kind==='drone'?60:150;e.armor=kind==='drone'?0:60;
   olRobotHudStatic();
@@ -13315,34 +13397,55 @@ function olRobotRespawn(m){
   lastT=performance.now();
   olSendPos(true);
 }
-function olRobotCam(rb){
+function olRobotCam(rb,dt){
+  const cp=rb.camPitch,cy=rb.camYaw;
+  const fovT=S.fov+(rb.kind==='dog'&&rb.lungeT>0?9:0);
   if(rb.kind==='drone'){
     camera.position.copy(rb.pos);
+  }else if(ON.rbFp){
+    // 第一人称: 相机放在机械狗头部(略微偏右肩, 能看到右侧枪管), 带步态起伏与受击/开火抖动
+    const fwdX=-Math.sin(cy),fwdZ=-Math.cos(cy),rtx=Math.cos(cy),rtz=-Math.sin(cy);
+    const bob=Math.sin(rb.walk*2.2)*0.026*clamp(Math.hypot(rb.vel.x,rb.vel.z)/6,0,1);
+    const sh=rb.shake||0,t=G.time;
+    const sx=Math.sin(t*63.0)*sh*0.022,sy=Math.sin(t*71.0+1.3)*sh*0.018;
+    camera.position.set(rb.pos.x+fwdX*0.30+rtx*0.16+Math.sin(t*47.0)*sh*0.03,rb.pos.y+0.98+bob+sy,rb.pos.z+fwdZ*0.30+rtz*0.16);
+    camera.rotation.set(cp+sx,cy+Math.sin(t*53.0+0.7)*sh*0.024,Math.sin(rb.walk*1.1)*0.012);
   }else{
-    const cp=rb.camPitch,cy=rb.camYaw;
     const fx=-Math.sin(cy)*Math.cos(cp),fy=Math.sin(cp),fz=-Math.cos(cy)*Math.cos(cp);
     const dist=5.6;
     let cx=rb.pos.x-fx*dist,cyy=rb.pos.y+1.0-fy*dist+0.35,cz=rb.pos.z-fz*dist;
     const g=groundAt(cx,cz,0.3,rb.pos.y+1.6);
     if(cyy<g+0.35)cyy=g+0.35;
     camera.position.set(cx,cyy,cz);
+    camera.rotation.set(cp,cy,0);
   }
-  camera.rotation.set(rb.camPitch,rb.camYaw,0);
-  if(camera.fov!==S.fov){camera.fov=S.fov;camera.updateProjectionMatrix();updScale();}
+  if(Math.abs(camera.fov-fovT)>0.03){camera.fov=lerp(camera.fov,fovT,clamp(9*(dt||0.016),0,1));camera.updateProjectionMatrix();updScale();}
   camera.updateMatrixWorld(true);
+}
+// P 键: 机械狗切换第一 / 第三人称视角(人类与单机仍用 P 暂停; Q 保持切换武器不变)
+function olToggleRobotView(){
+  const rb=ON.rb;
+  if(!ON.active||ON.mode!=='robot'||!rb)return;
+  if(rb.kind!=='dog'){hint('无人机固定为第一人称视角');return;}
+  ON.rbFp=!ON.rbFp;
+  hint(ON.rbFp?'已切换：第一人称视角（按 P 切回第三人称）':'已切换：第三人称跟随视角（按 P 切到第一人称）');
 }
 function olRobotTick(dt){
   const rb=ON.rb;if(!rb)return;
   if(rb.sigCD>0)rb.sigCD-=dt;
   if(rb.atkCD>0)rb.atkCD-=dt;
   if(rb.lungeCD>0)rb.lungeCD-=dt;
+  if(rb.mgCool>0)rb.mgCool-=dt;
+  if(rb.mgDryT>0)rb.mgDryT-=dt;
+  if(rb.supCool>0)rb.supCool-=dt;
+  if(rb.shake>0)rb.shake=Math.max(0,rb.shake-dt*3.2);
   if(!rb.alive){
     ON.deadLeft=Math.max(0,(ON.deadLeft||0)-dt);rb.deadLeft=ON.deadLeft;
     const t=$('ol-dead-t'),s=$('ol-dead-s');
     if(rb.deadWait){if(t)t.textContent='等待人类加入';if(s)s.textContent='抵抗军尚未进场 · 请稍候';}
     else{if(t)t.textContent='机体被击毁';if(s)s.textContent=ON.deadLeft>0?(ON.deadLeft.toFixed(1)+' 秒后从另一台机器复活'):'正在接入另一台机器…';}
     mouse.fire=false;mouse.ads=false;mouse.dx=0;mouse.dy=0;
-    olRobotCam(rb);
+    olRobotCam(rb,dt);
     return;
   }
   const sens=0.0021*clamp(S.sens,0.02,8);
@@ -13359,17 +13462,38 @@ function olRobotTick(dt){
   if(rb.kind==='dog'){
     const jump=!!keys.Space,jumpEdge=jump&&!rb.jumpHeld;
     const sp=sprint?10.4:7.2;
+    // 右键 / F = 扑击(左键改为背挂机枪连发)
+    const lungeNow=!!(mouse.ads||keys.KeyF),lungeEdge=lungeNow&&!rb.lungeHeld;
+    rb.lungeHeld=lungeNow;
     if(rb.lungeT>0){
       rb.lungeT-=dt;
-      rb.vel.x=rb.lungeDX*11.5;rb.vel.z=rb.lungeDZ*11.5;rb.vel.y-=21*dt;
-      rb.yaw=angLerp(rb.yaw,Math.atan2(rb.lungeDX,rb.lungeDZ),clamp(22*dt,0,1));
+      rb.vel.x=rb.lungeDX*13.6;rb.vel.z=rb.lungeDZ*13.6;rb.vel.y-=21*dt;
+      rb.yaw=angLerp(rb.yaw,Math.atan2(rb.lungeDX,rb.lungeDZ),clamp(24*dt,0,1));
     }else{
       const wx=(fwx*ff+rx*ss)*sp,wz=(fwz*ff+rz*ss)*sp,acc=rb.onGround?16:4.5;
       rb.vel.x=lerp(rb.vel.x,wx,clamp(acc*dt,0,1));rb.vel.z=lerp(rb.vel.z,wz,clamp(acc*dt,0,1));
-      if(jumpEdge&&rb.onGround){rb.vel.y=7.4;rb.onGround=false;}
+      if(jumpEdge&&rb.onGround){rb.vel.y=7.4;rb.onGround=false;try{sparks(rb.pos.x,rb.pos.y+0.06,rb.pos.z,0,1,0,8,2.6,0xffc27a);}catch(e){}}
       rb.vel.y-=21*dt;
     }
+    // 扑击触发: 更快更猛(13.6m/s, 空中也能扑), 每次扑击重置本次冲撞命中表
+    if(lungeEdge&&rb.lungeCD<=0&&rb.lungeT<=0){
+      rb.lungeCD=2.4;rb.lungeT=0.36;rb.lungeDX=fwx;rb.lungeDZ=fwz;rb.lungeHit=new Set();
+      rb.shake=Math.max(rb.shake,0.5);
+      let tgt=0,best=1e9;
+      for(const [pid,h] of ON.hPos){
+        const dx=h.x-rb.pos.x,dz=h.z-rb.pos.z,dy=h.y-rb.pos.y,dh=Math.hypot(dx,dz);
+        if(dh>4.3||Math.abs(dy)>2.7)continue;
+        const dot=dh>0.05?(dx*fwx+dz*fwz)/dh:1;if(dot<0.35)continue;
+        if(dh<best){best=dh;tgt=pid|0;}
+      }
+      olSend({t:'atk',target:tgt,x:+(rb.pos.x+fwx*3.0).toFixed(2),y:+(rb.pos.y+0.8).toFixed(2),z:+(rb.pos.z+fwz*3.0).toFixed(2)});
+      const own=ON.proxies.get(ON.myBid);if(own)own.lunge=0.36;
+      if(typeof AU.tele==='function')AU.tele(rb.pos,false);
+      try{sparks(rb.pos.x,rb.pos.y+0.08,rb.pos.z,-fwx,0.5,-fwz,12,3.8,0xffb060);}catch(e){}
+    }
     rb.pos.x+=rb.vel.x*dt;rb.pos.z+=rb.vel.z*dt;clampPlay(rb.pos);
+    // 扑击 / 空中高速冲撞: 先撞碎玻璃、撞飞道具, 再走 collideXZ(否则会先被碰撞盒挡回去)
+    olDogImpact(rb);
     collideXZ(rb.pos,0.46,0.95,rb.vel);
     rb.pos.y+=rb.vel.y*dt;
     const c=ceilAt(rb.pos.x,rb.pos.z,0.46,rb.pos.y+0.6);
@@ -13383,18 +13507,40 @@ function olRobotTick(dt){
       if(hs>0.5)rb.yaw=angLerp(rb.yaw,Math.atan2(rb.vel.x,rb.vel.z),clamp(12*dt,0,1));
       else rb.yaw=angLerp(rb.yaw,cy+Math.PI,clamp(7*dt,0,1));
     }
-    if(fireEdge&&rb.lungeCD<=0&&rb.lungeT<=0){
-      rb.lungeCD=2.4;rb.lungeT=0.34;rb.lungeDX=fwx;rb.lungeDZ=fwz;
-      let tgt=0,best=1e9;
-      for(const [pid,h] of ON.hPos){
-        const dx=h.x-rb.pos.x,dz=h.z-rb.pos.z,dy=h.y-rb.pos.y,dh=Math.hypot(dx,dz);
-        if(dh>3.65||Math.abs(dy)>2.45)continue;
-        const dot=dh>0.05?(dx*fwx+dz*fwz)/dh:1;if(dot<0.5)continue;
-        if(dh<best){best=dh;tgt=pid|0;}
+    // 背挂小口径机枪: 按住左键连发(服务器结算弹药, 每发回执余弹)
+    if(fireNow&&rb.mgCool<=0&&rb.lungeT<=0){
+      if(rb.mgAmmo>0){
+        rb.mgCool=0.095;rb.mgAmmo--;
+        const cp=rb.camPitch;
+        const dx0=-Math.sin(cy)*Math.cos(cp),dy0=Math.sin(cp),dz0=-Math.cos(cy)*Math.cos(cp);
+        let tgt=0,bestDot=0.990;
+        for(const [pid,h] of ON.hPos){
+          const dx=h.x-rb.pos.x,dy=(h.y+1.0)-rb.pos.y,dz=h.z-rb.pos.z,d=Math.hypot(dx,dy,dz);
+          if(d<1||d>32||Math.abs(dy)>10)continue;
+          const dot=(dx*dx0+dy*dy0+dz*dz0)/d;
+          if(dot<bestDot)continue;
+          if(!los(rb.pos.x,rb.pos.y+1.14,rb.pos.z,h.x,h.y+1.0,h.z))continue;
+          bestDot=dot;tgt=pid|0;
+        }
+        const ox=rb.pos.x,oy=rb.pos.y+1.14,oz=rb.pos.z;
+        let ax=ox+dx0*30,ay=oy+dy0*30,az=oz+dz0*30;
+        if(tgt){const h=ON.hPos.get(tgt);if(h){ax=h.x;ay=h.y+1.0;az=h.z;}}
+        olSend({t:'atk',w:'mg',target:tgt,x:+ax.toFixed(2),y:+ay.toFixed(2),z:+az.toFixed(2)});
+        const mz=_olV1.set(ox+dx0*0.55+rx*0.20,oy+0.02,oz+dz0*0.55+rz*0.20);
+        _olV2.set(ax,ay,az);
+        olBeam(mz,_olV2,4.8,2.6,0.7,0.030);
+        try{sparks(mz.x,mz.y,mz.z,dx0,dy0,dz0,3,3.4,0xffd27a);}catch(e){}
+        rb.shake=Math.min(1,rb.shake+0.14);
+        if(typeof AU.mgLocal==='function')AU.mgLocal();
+      }else if(rb.mgDryT<=0){
+        rb.mgDryT=0.5;
+        if(typeof AU.dry==='function')AU.dry();
+        hint('机枪弹药耗尽 · 前往补给点补给（楼内每层楼梯口 / 街道黄色光柱）');
       }
-      olSend({t:'atk',target:tgt,x:+(rb.pos.x+fwx*2.4).toFixed(2),y:+(rb.pos.y+0.8).toFixed(2),z:+(rb.pos.z+fwz*2.4).toFixed(2)});
-      const own=ON.proxies.get(ON.myBid);if(own)own.lunge=0.34;
-      if(typeof AU.tele==='function')AU.tele(rb.pos,false);
+    }
+    // 补给点自动补弹: 停在黄色光柱 2m 内且弹药未满, 每秒请求一次
+    if(rb.supCool<=0&&rb.mgAmmo<rb.mgMax&&olNearStation(rb.pos.x,rb.pos.y,rb.pos.z,2.1)){
+      rb.supCool=1.0;olSend({t:'sup'});
     }
     rb.jumpHeld=jump;
   }else{
@@ -13428,7 +13574,116 @@ function olRobotTick(dt){
     }
   }
   rb.fireHeld=fireNow;
-  olRobotCam(rb);
+  olRobotCam(rb,dt);
+}
+// 机械狗冲撞: 扑击(lungeT>0)或腾空高速冲刺时, 撞碎玻璃并穿过去、把道具撞飞/引爆(先于 collideXZ 执行)
+function olDogImpact(rb){
+  const lunging=rb.lungeT>0,sp=Math.hypot(rb.vel.x,rb.vel.z);
+  if(!lunging&&!(sp>8.6&&!rb.onGround))return;
+  const dirx=lunging?rb.lungeDX:rb.vel.x/(sp||1),dirz=lunging?rb.lungeDZ:rb.vel.z/(sp||1);
+  const cx=rb.pos.x,cy=rb.pos.y+0.82,cz=rb.pos.z,rad=1.0;
+  // 玻璃: 命中即碎, 碰撞盒随 shatterGlass 关闭 → 狗直接穿过去
+  if(typeof GLASS!=='undefined'&&GLASS.items){
+    for(const g of GLASS.items){
+      if(!g.alive)continue;
+      const c=Math.cos(g.ry||0),s=Math.sin(g.ry||0),dx=cx-g.x,dz=cz-g.z;
+      const lx=dx*c-dz*s,lz=dx*s+dz*c;
+      if(Math.abs(lx)>g.w*0.5+rad||Math.abs(lz)>rad+0.22)continue;
+      if(cy+0.72<g.y-g.h*0.5||cy-0.72>g.y+g.h*0.5)continue;
+      shatterGlass(g,dirx,0.3,dirz);
+      rb.shake=Math.max(rb.shake,0.38);
+    }
+  }
+  // 道具: 同一次扑击每个只打一次; 爆炸物直接引爆, 其余按质量撞飞(可碎箱会直接碎掉, 光剑箱除外)
+  if(typeof BRK!=='undefined'&&BRK.items){
+    const hitSet=rb.lungeHit||(rb.lungeHit=new Set());
+    const dir={x:dirx,y:0.18,z:dirz};
+    for(const it of BRK.items){
+      if(!it.alive||it.saberDrop||hitSet.has(it))continue;
+      const S=it.s,d=it.d,dx=it.p.x-cx,dz=it.p.z-cz;
+      if(Math.hypot(dx,dz)>rad+d.r*S)continue;
+      if(Math.abs(it.p.y-cy)>0.95+d.h*S*0.5)continue;
+      hitSet.add(it);
+      const pt={x:cx+dirx*0.5,y:cy,z:cz+dirz*0.5};
+      if(d.explosive){
+        brkHit(it,140,pt,dir);
+      }else{
+        brkHit(it,55,pt,dir);
+        if(typeof AU.thud==='function')AU.thud(it.p,0.8);
+        try{sparks(it.p.x,it.p.y+0.2,it.p.z,-dirx,0.4,-dirz,8,4.2,0xffc27a);}catch(e){}
+        for(let i=0;i<3;i++)emit(PS.smoke,it.p.x,it.p.y+0.3,it.p.z,(Math.random()-0.5)*2,0.8+Math.random(),(Math.random()-0.5)*2,0.5+Math.random()*0.4,0.4,0.55,0.52,0.47,0.5,-0.1,2,2);
+      }
+      rb.shake=Math.max(rb.shake,0.42);
+    }
+  }
+}
+// 是否站在某个补给点旁(与服务器校验一致: 水平 2.1m 内, 高差 1.8m 内)
+function olNearStation(x,y,z,rad){
+  const rr=rad||2.1;
+  for(const s of ON.stations){if(Math.hypot(x-s.x,z-s.z)<=rr&&Math.abs(y-s.y)<=1.8)return true;}
+  return false;
+}
+// 服务器补给回执(人类: 补满步枪弹匣与备弹)
+function olOnSup(m){
+  if(!m||ON.mode!=='human')return;
+  if(m.ok&&m.team==='human'){
+    WS[0].mag=WEAPONS[0].mag;WS[0].reserve=WEAPONS[0].max;WS[0].reload=0;
+    hint('弹药补给完成 · 步枪弹匣 / 备弹已补满');
+    if(typeof AU.pickup==='function')AU.pickup();
+  }else if(!m.ok){
+    if(ON.timeNow-(ON.supMsgT||-9)>2.5){ON.supMsgT=ON.timeNow;hint('需靠近补给点（黄色光柱）才能补给');}
+  }
+}
+// 服务器弹药回执(机器狗: 权威余弹 / 补满)
+function olOnAmmo(m){
+  const rb=ON.rb;if(!rb||!m)return;
+  if(m.max)rb.mgMax=m.max;
+  if(m.a!==undefined)rb.mgAmmo=Math.max(0,m.a|0);
+  if(m.sup){
+    hint('机枪补弹完成 · '+rb.mgAmmo+' / '+rb.mgMax);
+    if(typeof AU.pickup==='function')AU.pickup();
+  }else if(m.dry&&ON.timeNow-(rb.dryMsgT||-9)>2.2){
+    rb.dryMsgT=ON.timeNow;hint('机枪弹药耗尽 · 前往补给点补给（楼内每层楼梯口 / 街道黄色光柱）');
+  }
+}
+// 补给点: 服务器下发 28 处坐标(每栋楼每层楼梯口 + 街道 5 处), 客户端渲染无碰撞的黄色补给箱 + 光柱 + 地面环
+function olSetStations(list){
+  if(ON.stationRoot){if(ON.stationRoot.parent)ON.stationRoot.parent.remove(ON.stationRoot);ON.stationRoot=null;}
+  ON.stations=[];
+  const grp=new THREE.Group();grp.name='ol-stations';grp.visible=false;scene.add(grp);
+  let mats=ON.stationMats;
+  if(!mats){
+    mats=ON.stationMats={
+      beam:new THREE.MeshBasicMaterial({color:hdr(0xffd23d,1.5),transparent:true,opacity:0.26,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),
+      ring:new THREE.MeshBasicMaterial({color:hdr(0xffd23d,1.8),transparent:true,opacity:0.72,depthWrite:false,side:THREE.DoubleSide}),
+      stripe:new THREE.MeshBasicMaterial({color:hdr(0xffd23d,1.6)}),
+      lamp:new THREE.MeshBasicMaterial({color:hdr(0xffb020,2.6)})
+    };
+  }
+  const beamGeo=new THREE.CylinderGeometry(0.32,0.32,5.0,14,1,true);
+  const ringGeo=new THREE.RingGeometry(0.56,0.80,28);
+  for(const s of (list||[])){
+    const x=+s[0]||0,y=+s[1]||0,z=+s[2]||0;
+    ON.stations.push({x,y,z});
+    const g=new THREE.Group();g.position.set(x,y,z);
+    const bx=new THREE.Mesh(GEO.box,M.white);bx.scale.set(0.60,0.40,0.46);bx.position.y=0.28;bx.castShadow=true;g.add(bx);
+    const st=new THREE.Mesh(GEO.box,mats.stripe);st.scale.set(0.62,0.11,0.48);st.position.y=0.30;g.add(st);
+    const lp=new THREE.Mesh(GEO.box,mats.lamp);lp.scale.set(0.15,0.15,0.15);lp.position.y=0.57;g.add(lp);
+    const bm=new THREE.Mesh(beamGeo,mats.beam);bm.position.y=2.65;g.add(bm);
+    const rg=new THREE.Mesh(ringGeo,mats.ring);rg.rotation.x=-Math.PI/2;rg.position.y=0.035;g.add(rg);
+    g.userData.ring=rg;g.userData.ph=Math.random()*TAU;
+    grp.add(g);
+  }
+  ON.stationRoot=grp;
+}
+function olStationsTick(dt){
+  const root=ON.stationRoot;if(!root||!root.visible)return;
+  const mats=ON.stationMats;
+  if(mats&&mats.beam)mats.beam.opacity=0.22+0.09*Math.sin(G.time*2.7);
+  for(const g of root.children){
+    const rg=g.userData.ring;if(!rg)continue;
+    const k=1+Math.sin(G.time*3.2+(g.userData.ph||0))*0.10;rg.scale.set(k,k,1);rg.rotation.z+=dt*0.7;
+  }
 }
 function olRobotHud(dt){
   const rb=ON.rb;if(!rb)return;
@@ -13437,7 +13692,18 @@ function olRobotHud(dt){
   if(rb.kind!=='drone'){
     $('rb-armor-row').style.display='';
     $('rb-afill').style.width=(clamp(rb.armor/60,0,1)*100).toFixed(1)+'%';$('rb-armor').textContent=Math.max(0,Math.round(rb.armor));
-  }else $('rb-armor-row').style.display='none';
+    const mr=$('rb-mg-row');
+    if(mr){
+      mr.style.display='';
+      const f=clamp((rb.mgAmmo||0)/(rb.mgMax||ON.mgMax||300),0,1);
+      const mf=$('rb-mgfill'),ma=$('rb-mgammo');
+      if(mf)mf.style.width=(f*100).toFixed(1)+'%';
+      if(ma){ma.textContent=Math.max(0,Math.round(rb.mgAmmo||0));ma.style.color=f<=0.001?'#ff7a6a':(f<0.25?'#ffb020':'#fff');}
+    }
+  }else{
+    $('rb-armor-row').style.display='none';
+    const mr=$('rb-mg-row');if(mr)mr.style.display='none';
+  }
   const m=ON.roster;if(m){for(const r of m.robots){if(r.id===ON.pid){$('rb-kills').textContent=r.kills;$('rb-deaths').textContent=r.deaths;break;}}}
   const sg=$('rb-sig');
   if(rb.sigCD>0){sg.textContent=rb.sigCD.toFixed(1)+'s';sg.className='cd';}
@@ -13464,7 +13730,8 @@ function olAnimWorld(dt){
       const rb=ON.rb;
       e.pos.copy(rb.pos);e.yaw=rb.yaw;e.vel.copy(rb.vel);
       e.hp=rb.hp;e.armor=rb.armor;e.maxHp=rb.maxHp;
-      e.mesh.visible=rb.alive&&rb.kind!=='drone';
+      // 第一人称视角下隐藏自己的狗模型(否则相机在头里会看到内壁); 第三人称正常显示
+      e.mesh.visible=rb.alive&&rb.kind!=='drone'&&!ON.rbFp;
       if(rb.kind!=='drone'&&rb.lungeT>0)e.lunge=Math.max(e.lunge||0,rb.lungeT);
     }else{
       const k=1-Math.exp(-14*dt);
@@ -13563,7 +13830,7 @@ function olCommonHud(dt){
   const ph=ON.phase,el=$('ol-timer');
   if(ph==='rest'||ph==='gameover')el.textContent=olLeftSec()+'s';
   else if(ph==='waiting')el.textContent='—';
-  else el.textContent='∞';
+  else{const nw=olNextWaveSec();el.textContent=nw>0?('下波 '+olFmtSec(nw)):'∞';el.style.color=(nw>0&&nw<=15)?'#ff8a6a':'';}
   ON.radarT-=dt;
   if(ON.radarT<=0){ON.radarT=0.1;olRadar();}
   olFeedTick(dt);
@@ -13586,6 +13853,8 @@ function olRadar(){
     if(ring){x.fillStyle='rgba(8,14,22,0.9)';x.beginPath();x.arc(X,Z,r+2.5,0,TAU);x.fill();}
     x.fillStyle=col;x.beginPath();x.arc(X,Z,r,0,TAU);x.fill();
   };
+  // 补给点(黄色): 双方雷达都显示 44m 内的补给点
+  for(const s of ON.stations){const d=Math.hypot(s.x-px,s.z-pz);if(d>44)continue;dot(s.x,s.z,'#ffd23d',6,true);}
   if(ON.mode==='robot'&&ON.rb){
     for(const h of ON.hPos.values()){const d=Math.hypot(h.x-px,h.z-pz);if(d>38)continue;dot(h.x,h.z,'#46e2ff',7,true);}
     for(const e of ON.proxies.values()){if(!e.alive||e.bid===ON.myBid)continue;const d=Math.hypot(e.pos.x-px,e.pos.z-pz);if(d>46)continue;dot(e.pos.x,e.pos.z,'rgba(255,140,150,0.72)',4.5,false);}
@@ -13622,11 +13891,11 @@ function olFeedTick(dt){
 }
 function olRenderScoreboard(){
   const m=ON.roster;if(!m)return;
-  const ph=ON.phase,left=olLeftSec();
+  const ph=ON.phase,left=olLeftSec(),nw=olNextWaveSec();
   let ah=0;for(const h of m.humans)if(h.alive)ah++;
   const nr=m.robots.length;let ar=0;for(const r of m.robots)if(r.alive)ar++;
   const sum=$('sb-sum');
-  if(sum)sum.innerHTML='<span>第 <b>'+ON.wave+'</b> 波</span><span>阶段 <b>'+olEsc(olPhaseName(ph,ON.wave))+'</b>'+(left>0?' · <b>'+left+'s</b>':'')+'</span>'+
+  if(sum)sum.innerHTML='<span>第 <b>'+ON.wave+'</b> 波</span><span>阶段 <b>'+olEsc(olPhaseName(ph,ON.wave))+'</b>'+(left>0?' · <b>'+left+'s</b>':'')+(nw>0?' · 下一波 <b>'+olFmtSec(nw)+'</b>':'')+'</span>'+
     '<span class="cyan">人类存活 <b>'+ah+'</b> / '+m.humans.length+'</span>'+
     '<span class="red">机器方 AI：狗 <b>'+m.bots.d+'</b> · 无人机 <b>'+m.bots.u+'</b></span>'+
     '<span class="red">机器玩家 <b>'+ar+'</b> / '+nr+'</span>'+
@@ -13657,7 +13926,14 @@ function onlineTick(dt){
   if(ON.mode==='human'){
     if(!player.dead){
       updVert(dt);updatePlayer(dt);updateWeapons(dt);updateViewModel(dt);updSaberCharge(dt);
+      updPickups(dt);   // 联机中掉落的武器(如打碎武器箱掉出的光剑)仍可拾取; 固定补给点已在加入时隐藏且 active=false
       if(ON.srvHp!==undefined){player.hp=ON.srvHp;player.shield=ON.srvShield;}
+      // 补给点: 步枪弹药未满且站在补给点 2m 内 → 每 1s 发一次补给请求, 服务器校验后回执补满
+      if(ON.supCool>0)ON.supCool=Math.max(0,ON.supCool-dt);
+      if(ON.supCool<=0&&ON.connected){
+        const need=WS[0].reserve<WEAPONS[0].max-14||WS[0].mag<WEAPONS[0].mag;
+        if(need&&olNearStation(player.pos.x,player.pos.y,player.pos.z,2.1)){ON.supCool=1.0;olSend({t:'sup'});}
+      }
     }else{
       const sens=0.0021*clamp(S.sens,0.02,8);
       player.yaw-=mouse.dx*sens;player.pitch=clamp(player.pitch-mouse.dy*sens,-1.5,1.5);mouse.dx=0;mouse.dy=0;mouse.fire=false;
@@ -13667,11 +13943,11 @@ function onlineTick(dt){
       const ds=$('ol-dead-s');if(ds)ds.textContent=ON.deadLeft.toFixed(1)+' 秒后随机重生';
     }
     ON.posT-=dt;if(ON.posT<=0){ON.posT=0.1;if(ON.connected&&!player.dead)olSendPos();}
-    updFx(dt);olAnimWorld(dt);olHumanHud(dt);olCommonHud(dt);
+    updFx(dt);olAnimWorld(dt);olStationsTick(dt);olHumanHud(dt);olCommonHud(dt);
   }else if(ON.mode==='robot'){
     olRobotTick(dt);
     ON.posT-=dt;if(ON.posT<=0){ON.posT=0.1;if(ON.connected&&ON.rb&&ON.rb.alive)olSendPos();}
-    updFx(dt);olAnimWorld(dt);olRobotHud(dt);olCommonHud(dt);
+    updFx(dt);olAnimWorld(dt);olStationsTick(dt);olRobotHud(dt);olCommonHud(dt);
   }
 }
 function olSendPos(force){
@@ -13748,6 +14024,7 @@ function olStartAdmin(){
   $('admin-panel').classList.remove('hidden');
   $('screen-online').classList.add('hidden');$('screen-robot').classList.add('hidden');
   ON.lobbyOpen=false;ON.robotOpen=false;
+  if(ON.stationRoot)ON.stationRoot.visible=true;
   if(document.pointerLockElement)document.exitPointerLock();
   $('lockhint').classList.add('hidden');
   VM.visible=false;player.dead=false;
@@ -13770,7 +14047,8 @@ function olUpdateAdminPanel(force){
   let ah=0;for(const h of m.humans)if(h.alive)ah++;
   let ar=0;for(const r of m.robots)if(r.alive)ar++;
   $('ap-online').textContent='在线 '+(m.online||0);
-  $('ap-stats').innerHTML='<span>波次 <b>'+ON.wave+'</b></span><span>阶段 <b>'+olEsc(olPhaseName(ph,ON.wave))+'</b>'+(left>0?' <b>'+left+'s</b>':'')+'</span>'+
+  const nw=olNextWaveSec();
+  $('ap-stats').innerHTML='<span>波次 <b>'+ON.wave+'</b></span><span>阶段 <b>'+olEsc(olPhaseName(ph,ON.wave))+'</b>'+(left>0?' <b>'+left+'s</b>':'')+(nw>0?' 下一波 <b>'+olFmtSec(nw)+'</b>':'')+'</span>'+
     '<span>人类存活 <b>'+ah+' / '+m.humans.length+'</b></span><span>上限 <b>'+m.maxH+'</b></span>'+
     '<span>机械犬 AI <b>'+m.bots.d+'</b></span><span>无人机 AI <b>'+m.bots.u+'</b></span>'+
     '<span>机器玩家 <b>'+ar+' / '+m.robots.length+'</b></span><span>在线连接 <b>'+(m.online||0)+'</b></span>';
@@ -13831,7 +14109,7 @@ function onlineAdminTick(dt){
   camera.position.set(ac.x,ac.y,ac.z);camera.rotation.set(ac.pitch,ac.yaw,0);
   if(camera.fov!==S.fov){camera.fov=S.fov;camera.updateProjectionMatrix();updScale();}
   camera.updateMatrixWorld(true);
-  updFx(dt);olAnimWorld(dt);
+  updFx(dt);olAnimWorld(dt);olStationsTick(dt);
   olUpdateAdminPanel(false);
   if(ON.apMsgT>0){ON.apMsgT-=dt;if(ON.apMsgT<=0){const el=$('ap-msg');if(el)el.textContent='';}}
 }
@@ -13844,6 +14122,9 @@ function onlineAdminExit(){
 // ---------------------------------------------------------------- 退出 / 清理 / 被踢回大厅
 function olCleanupWorld(){
   olClearProxies();olClearAvatars();olClearFeed();
+  if(ON.stationRoot)ON.stationRoot.visible=false;
+  ON.supCool=0;ON.rbFp=false;
+  try{resetPickups();}catch(e){}   // 清掉联机中掉落的武器(光剑拾取物)并恢复单机固定补给点
   $('ol-dead').classList.remove('on');
   $('scoreboard').classList.add('hidden');ON.tabDown=false;
   $('killfeed').innerHTML='';
@@ -13895,11 +14176,12 @@ function olUpdateLobby(){
   if(!ON.lobbyOpen)return;
   const m=ON.roster;
   if(!m){$('ol-room').textContent='等待服务器数据…';return;}
-  const ph=ON.phase,left=olLeftSec();
-  $('ol-room').textContent='第 '+ON.wave+' 波 · '+olPhaseName(ph,ON.wave)+(left>0?' '+left+'s':'')+' · 在线 '+(m.online||0);
+  const ph=ON.phase,left=olLeftSec(),nw=olNextWaveSec();
+  const cdLbl=left>0?'倒计时':'下一波',cdVal=left>0?(left+'s'):(nw>0?olFmtSec(nw):'');
+  $('ol-room').textContent='第 '+ON.wave+' 波 · '+olPhaseName(ph,ON.wave)+(cdVal?' · '+cdLbl+' '+cdVal:'')+' · 在线 '+(m.online||0);
   let ah=0;for(const h of m.humans)if(h.alive)ah++;
   const ll=$('ol-liveroom');
-  if(ll)ll.innerHTML='第 <b>'+ON.wave+'</b> 波 · <span class="cyan">'+olEsc(olPhaseName(ph,ON.wave))+'</span>'+(left>0?' · 倒计时 <b>'+left+'s</b>':'')+'<br>'+
+  if(ll)ll.innerHTML='第 <b>'+ON.wave+'</b> 波 · <span class="cyan">'+olEsc(olPhaseName(ph,ON.wave))+'</span>'+(cdVal?' · '+cdLbl+' <b>'+olEsc(cdVal)+'</b>':'')+'<br>'+
     '人类抵抗军：<span class="cyan">'+ah+'</span> / <b>'+m.humans.length+'</b> 人存活 · 上限 <b>'+m.maxH+'</b><br>'+
     '机器大军：机械犬 <span class="red">'+m.bots.d+'</span> · 无人机 <span class="red">'+m.bots.u+'</span> · 机器玩家 <span class="red">'+m.robots.length+'</span><br>'+
     '当前在线：<b>'+(m.online||0)+'</b> 人';
@@ -13928,9 +14210,9 @@ function olUpdateRobotScreen(){
   if(!ON.robotOpen)return;
   const m=ON.roster;
   if(!m){$('rb-room').textContent='等待服务器数据…';return;}
-  const ph=ON.phase,left=olLeftSec();
+  const ph=ON.phase,left=olLeftSec(),nw=olNextWaveSec();
   let ah=0;for(const h of m.humans)if(h.alive)ah++;
-  $('rb-room').textContent='第 '+ON.wave+' 波 · '+olPhaseName(ph,ON.wave)+(left>0?' '+left+'s':'')+' · 人类存活 '+ah+'/'+m.humans.length+' · 在线 '+(m.online||0);
+  $('rb-room').textContent='第 '+ON.wave+' 波 · '+olPhaseName(ph,ON.wave)+(left>0?' '+left+'s':(nw>0?' 下一波 '+olFmtSec(nw):''))+' · 人类存活 '+ah+'/'+m.humans.length+' · 在线 '+(m.online||0);
 }
 function olJoinErr(msg){
   if(ON.robotOpen){const el=$('rb-err');if(el)el.textContent=msg||'';}
@@ -13990,19 +14272,32 @@ function olSubmitAuth(){
   if(ON.authPending)return;
   const u=($('ol-u').value||'').trim(),p=$('ol-p').value||'';
   if(!ON.connected){msg.className='ol-msg';msg.textContent='尚未连接服务器，请稍候…';return;}
+  // 发送并挂 6 秒超时兜底(大厅在标题态 onlineTick 不跑): 服务器无响应/丢包时自动解除 pending, 避免按钮永久卡住
+  const sendReq=payload=>{
+    const seq=++ON.authSeq;ON.authReq=seq;ON.authPending=true;
+    if(!olSend(payload)){ON.authPending=false;ON.authReq=0;msg.className='ol-msg';msg.textContent='尚未连接服务器，请稍候…';return;}
+    setTimeout(()=>{
+      if(ON.authReq===seq&&ON.authPending){
+        ON.authPending=false;ON.authReq=0;
+        const mm=$('ol-auth-msg');if(mm){mm.className='ol-msg';mm.textContent='请求超时，请检查网络后重试';}
+      }
+    },6000);
+  };
   if(ON.authMode==='reg'){
-    if(u.length<8||u.length>24){msg.className='ol-msg';msg.textContent='用户名需为 8~24 位（字母 / 数字 / 下划线 / 中文 / 短横线）';return;}
-    if(!/^[A-Za-z0-9_\u4e00-\u9fa5-]{8,24}$/.test(u)){msg.className='ol-msg';msg.textContent='用户名只能包含字母、数字、下划线、中文或短横线';return;}
-    if(p.length<8){msg.className='ol-msg';msg.textContent='密码需为 8 位以上';return;}
-    ON.authPending=true;msg.className='ol-msg ok';msg.textContent='正在注册…';olSend({t:'reg',u,p});
+    if(u.length<3||u.length>24){msg.className='ol-msg';msg.textContent='用户名需为 3~24 位（字母 / 数字 / 下划线 / 中文 / 短横线 / 点）';return;}
+    if(!/^[A-Za-z0-9_\u4e00-\u9fa5.-]{3,24}$/.test(u)){msg.className='ol-msg';msg.textContent='用户名只能包含字母、数字、下划线、中文、短横线或点';return;}
+    if(p.length<6||p.length>72){msg.className='ol-msg';msg.textContent='密码需为 6~72 位';return;}
+    msg.className='ol-msg ok';msg.textContent='正在注册…';
+    sendReq({t:'reg',u,p});
   }else{
     if(!u||!p){msg.className='ol-msg';msg.textContent='请输入用户名和密码';return;}
-    ON.authPending=true;msg.className='ol-msg ok';msg.textContent='正在登录…';olSend({t:'login',u,p});
+    msg.className='ol-msg ok';msg.textContent='正在登录…';
+    sendReq({t:'login',u,p});
   }
 }
 function olLogout(){
   if(ON.connected)olSend({t:'logout',token:ON.token});
-  ON.token='';ON.name='';ON.admin=false;ON.stats=null;ON.authPending=false;olStoreDel();
+  ON.token='';ON.name='';ON.admin=false;ON.stats=null;ON.authPending=false;ON.authReq=0;olStoreDel();
   const msg=$('ol-auth-msg');if(msg){msg.className='ol-msg';msg.textContent='已退出登录';}
   $('ol-p').value='';
   olUpdateLobbyAuth();
