@@ -5533,6 +5533,23 @@ function propShelterCollider(px,py,pz,ry){
     addCollider(x0,py+b[4],z0,x1,py+b[5],z1,{noNav:true});
   }
 }
+// 管线架(两根黑立柱 + 横梁 + 顶部管线):同样不能用 propCollider 的整体外包盒 ——
+// 那个盒子把两根柱子之间 0.7m 宽、3.6m 高的一整条空间堵死,玩家看到的是"门"却走不进去(空气墙),
+// 子弹也打不到柱子后面。这里只给两根立柱和头顶的横梁/管线加紧凑碰撞盒,柱子之间留空可穿行。
+// 局部坐标与 propPipeRack 一致(长轴沿局部 z)。
+function propPipeRackCollider(px,pz,ry,len){
+  const c=Math.cos(ry||0),s=Math.sin(ry||0),h=(len||7)/2;
+  const box=(x0,z0,x1,z1,y0,y1,o)=>{
+    let X0=1e9,X1=-1e9,Z0=1e9,Z1=-1e9;
+    for(const [x,z] of [[x0,z0],[x1,z0],[x0,z1],[x1,z1]]){
+      const X=px+x*c+z*s,Z=pz-x*s+z*c;
+      if(X<X0)X0=X;if(X>X1)X1=X;if(Z<Z0)Z0=Z;if(Z>Z1)Z1=Z;
+    }
+    addCollider(X0,y0,Z0,X1,y1,Z1,o);
+  };
+  for(const sz of [-1,1])box(-0.13,sz*h-0.13,0.13,sz*h+0.13,0,3.2,{});        // 立柱(0.26 见方,参与寻路:狗不会穿柱)
+  box(-0.11,-(h+0.3),0.44,h+0.3,3.10,3.94,{noNav:true});                       // 横梁 + 管线(头顶 3.1m 以上,挡子弹不挡人)
+}
 
 // ---------------------------------------------------------------- 占位与保留区
 const OCC=[];
@@ -5817,8 +5834,8 @@ function scatterAlleyProps(){
           else if(k==='rubble')propRubble(bk);
           else propAC(bk);
           kitStatic(bk,px,0,pz,0,ry,0);
-          // 真实包围盒碰撞(不挡寻路,但玩家能撞上、能跳上、能绕着走)
-          propCollider(bk,px,0,pz,ry,{noNav:true});
+          // 真实包围盒碰撞(不挡寻路,但玩家能撞上、能跳上、能绕着走);管线架是门形,必须按立柱/横梁分开给(见 propPipeRackCollider)
+          if(k==='pipe')propPipeRackCollider(px,pz,ry,3.2);else propCollider(bk,px,0,pz,ry,{noNav:true});
         }
       }
     }
@@ -6240,7 +6257,7 @@ function scatterYardProps(){
     else if(k==='wreck')propWreckRobot(bk);
     else propRubble(bk);
     kitStatic(bk,x,0,z,0,ry,0);
-    propCollider(bk,x,0,z,ry,{noNav:k==='rubble'});
+    if(k==='rack')propPipeRackCollider(x,z,ry,6.5);else propCollider(bk,x,0,z,ry,{noNav:k==='rubble'});
   }
   // 托盘 + 货箱堆
   for(const [x,z] of [[-33,22],[-25,30],[-40,50],[-23,60],[-42,32],[-46,58]]){
@@ -15040,7 +15057,7 @@ function initTouch(){
 
 const ON={
   active:false,mode:null,paused:false,joining:false,joinT:0,wantJoin:null,
-  ws:null,connected:false,conn:'off',pingAcc:0,pingAt:0,rtt:0,rttRaw:0,rttOk:false,rttShown:-1,pingShown:new Map(),sid:'',rejoining:false,rejoinFlag:false,
+  ws:null,connected:false,conn:'off',pingAcc:0,pingAt:0,pingTs:0,rtt:0,rttRaw:0,rttOk:false,rttShown:-1,rttWin:[],pingShown:new Map(),sid:'',rejoining:false,rejoinFlag:false,
   pid:0,name:'',guest:true,admin:false,token:'',stats:null,kind:'human',myBid:0,
   lobbyOpen:false,robotOpen:false,adminMode:false,tabDown:false,sbT:0,
   authMode:'login',authPending:false,authReq:0,authSeq:0,restSec:30,
@@ -15129,21 +15146,31 @@ function olSid(){
   if(!s){s=Math.random().toString(36).slice(2,10)+Date.now().toString(36)+Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('rd_online_sid',s);}catch(e){}}
   ON.sid=s;return s;
 }
+// 客户端主动 ping(每 1s 一次): 3s 收不到 pong 就当这次采样丢了(网络抖动 / 服务端限速丢包), 清掉占位重发。
+// 旧实现只要 ON.pingAt 非 0 就不再发 ping, 一次丢包会让 HUD 延迟永远卡在旧值上不动。
 function olPing(){
-  if(!ON.connected||ON.pingAt)return;
-  ON.pingAt=performance.now();
-  olSend({t:'ping',ts:Date.now()});
+  if(!ON.connected)return;
+  const now=performance.now();
+  if(ON.pingAt&&now-ON.pingAt<3000)return;
+  ON.pingAt=now;ON.pingTs=Date.now();
+  olSend({t:'ping',ts:ON.pingTs});
 }
-// 客户端主动 ping 的 RTT: 原始采样存 rttRaw, 平滑值(EMA)存 rtt; 首次采样前 rttOk=false → HUD 显示 —
-// 显示值再过一道死区(变化不超过 max(5ms, 12%) 不动), 避免即时 pong 时 0/1ms 抖动让 HUD 每秒跳
+// 客户端主动 ping 的 RTT: 原始采样存 rttRaw; 显示值取最近 5 次采样的中位数 ——
+// 真实网络 p50 约 40ms 但偶发 130~430ms 尖峰, EMA(0.6/0.4) 会被一次尖峰顶到 200ms 再慢慢回落;
+// 中位数对尖峰免疫, 又能跟上持续性的变化(3 个采样内)。首次采样前 rttOk=false → HUD 显示 —。
+// 显示值再过一道死区(变化不超过 max(5ms, 12%) 不动), 避免 0/1ms 抖动让 HUD 每秒跳。
+const RTT_WIN=5;
 function olRttSample(ms){
   ms=Math.max(0,Math.round(ms));
   ON.rttRaw=ms;
-  ON.rtt=ON.rttOk?Math.round(ON.rtt*0.6+ms*0.4):ms;
+  const w=ON.rttWin||(ON.rttWin=[]);
+  w.push(ms);if(w.length>RTT_WIN)w.shift();
+  const s=w.slice().sort((a,b)=>a-b),n=s.length;
+  ON.rtt=n%2?s[(n-1)/2]:Math.round((s[n/2-1]+s[n/2])/2);
   ON.rttOk=true;
   if(ON.rttShown<0||Math.abs(ON.rtt-ON.rttShown)>Math.max(5,ON.rttShown*0.12))ON.rttShown=ON.rtt;
 }
-function olRttReset(){ON.rtt=0;ON.rttRaw=0;ON.rttOk=false;ON.rttShown=-1;ON.pingAt=0;ON.pingAcc=0;}
+function olRttReset(){ON.rtt=0;ON.rttRaw=0;ON.rttOk=false;ON.rttShown=-1;ON.pingAt=0;ON.pingTs=0;ON.pingAcc=0;ON.rttWin=[];}
 // 名单/计分板延迟列: 未采样(null)显示 —; 自己的行优先用客户端平滑 RTT; 其他人的服务端采样同样过死区防抖
 function olPingText(pid,ping,me){
   if(me&&ON.rttOk)return ON.rttShown+'ms';
@@ -15214,7 +15241,7 @@ function onlineDisconnect(){
 function olOnMsg(m){
   const t=m.t;
   if(t==='ping'){olSend({t:'pong',ts:m.ts});return;}
-  if(t==='pong'){if(ON.pingAt){olRttSample(performance.now()-ON.pingAt);ON.pingAt=0;}return;}
+  if(t==='pong'){if(ON.pingAt&&m.ts===ON.pingTs){olRttSample(performance.now()-ON.pingAt);ON.pingAt=0;}return;}
   if(t==='auth'){olOnAuth(m);return;}
   if(t==='joined'){olOnJoined(m);return;}
   if(t==='roster'){olOnRoster(m);return;}
@@ -16445,7 +16472,7 @@ function olCloseScoreboard(){
 function onlineTick(dt){
   ON.timeNow=(ON.timeNow||0)+dt;
   if(ON.reconnectT>0&&!ON.ws){ON.reconnectT-=dt;if(ON.reconnectT<=0)onlineConnect();}
-  if(ON.connected&&ON.ws){ON.pingAcc+=dt;if(ON.pingAcc>2.5){ON.pingAcc=0;olPing();}}
+  if(ON.connected&&ON.ws){ON.pingAcc+=dt;if(ON.pingAcc>1.0){ON.pingAcc=0;olPing();}}
   if(ON.paused)return;
   // 可破坏物 / 刚体 / 玻璃碎片 / 油桶引信只在 updBreak 里步进(27_break.js): 联机分支以前从不调用,
   // 所以垃圾桶被打中只写速度不积分(不位移不翻滚)、油桶引信不烧、玻璃碎片不掉。人类与机器分支共用一次。
@@ -16649,7 +16676,7 @@ function olAdminCmd(cmd){
 function onlineAdminTick(dt){
   ON.timeNow=(ON.timeNow||0)+dt;
   if(ON.reconnectT>0&&!ON.ws){ON.reconnectT-=dt;if(ON.reconnectT<=0)onlineConnect();}
-  if(ON.connected&&ON.ws){ON.pingAcc+=dt;if(ON.pingAcc>2.5){ON.pingAcc=0;olPing();}}
+  if(ON.connected&&ON.ws){ON.pingAcc+=dt;if(ON.pingAcc>1.0){ON.pingAcc=0;olPing();}}
   const ac=ON.acam;if(!ac)return;
   if(ON.amdx||ON.amdy){ac.yaw-=ON.amdx*0.003;ac.pitch=clamp(ac.pitch-ON.amdy*0.003,-1.45,0.5);ON.amdx=0;ON.amdy=0;}
   const fi=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
