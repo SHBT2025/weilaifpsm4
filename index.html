@@ -16472,7 +16472,6 @@ function olCloseScoreboard(){
 function onlineTick(dt){
   ON.timeNow=(ON.timeNow||0)+dt;
   if(ON.reconnectT>0&&!ON.ws){ON.reconnectT-=dt;if(ON.reconnectT<=0)onlineConnect();}
-  if(ON.connected&&ON.ws){ON.pingAcc+=dt;if(ON.pingAcc>1.0){ON.pingAcc=0;olPing();}}
   if(ON.paused)return;
   // 可破坏物 / 刚体 / 玻璃碎片 / 油桶引信只在 updBreak 里步进(27_break.js): 联机分支以前从不调用,
   // 所以垃圾桶被打中只写速度不积分(不位移不翻滚)、油桶引信不烧、玻璃碎片不掉。人类与机器分支共用一次。
@@ -16676,7 +16675,6 @@ function olAdminCmd(cmd){
 function onlineAdminTick(dt){
   ON.timeNow=(ON.timeNow||0)+dt;
   if(ON.reconnectT>0&&!ON.ws){ON.reconnectT-=dt;if(ON.reconnectT<=0)onlineConnect();}
-  if(ON.connected&&ON.ws){ON.pingAcc+=dt;if(ON.pingAcc>1.0){ON.pingAcc=0;olPing();}}
   const ac=ON.acam;if(!ac)return;
   if(ON.amdx||ON.amdy){ac.yaw-=ON.amdx*0.003;ac.pitch=clamp(ac.pitch-ON.amdy*0.003,-1.45,0.5);ON.amdx=0;ON.amdy=0;}
   const fi=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
@@ -17079,6 +17077,10 @@ function onlineBoot(){
   try{onlineBuildBillboard();}catch(e){console.warn('[online] billboard:',e);}
   try{olBindUI();}catch(e){console.warn('[online] bind:',e);}
   if(window.NB)window.NB.online=ON;
+  // 延迟采样走墙钟定时器(每 1s), 不再挂在帧循环上:
+  // 帧 dt 被钳到 0.05, 帧率一低采样间隔就被等比拉长(软件渲染 / 后台标签页下甚至几十秒才采一次, HUD 读数长期不更新),
+  // 而且 ping 的发送时刻被帧边界量化, 测出来的 RTT 偏大。olPing 自带"距上次发送 <3s 不重发"的保护, 丢 pong 会自动补发。
+  if(!ON.pingTimer){ON.pingTimer=setInterval(()=>{try{olPing();}catch(e){}},1000);}
   let q=null;try{q=new URLSearchParams(location.search);}catch(e){}
   if(q&&q.get('online')==='1'){
     if(q.get('team')==='robot')onlineOpenRobot();else onlineOpenLobby();
