@@ -15051,6 +15051,221 @@ function initTouch(){
   bind('tb-emp',()=>emp());
 }
 
+// ===== 44_avatar.js : 联机人类角色(抵抗军士兵)模型 + 步态动画 =====
+// 背景: 联机里其他玩家一直用最初那套"方块人"(十几只 GEO.box 拼的人形, 没有关节, 不会迈步, 也不投影)。
+// 本文件用 12_kit.js 的倒角几何 + 14_mats.js 的材质重做: 头盔面罩 / 胸甲 / 背包 / 肩甲 / 护膝战靴 / 双手持枪,
+// 并把身体拆成 6 个关节组(body / arms / thighL,R / shinL,R), 行走时大腿摆动 + 屈膝 + 躯干前倾。
+// 接口(45_online.js 调用):
+//   buildAvatar()       → {root, parts, meshes, walk}  每个玩家一个实例; 几何体由模板烘焙一次, 所有实例共享同一批 BufferGeometry
+//   animAvatar(a,dt,sp) → 按水平速度 sp(m/s)驱动步态
+// 约定: 模型正面朝 +Z(左肩在 +X), 脚底在 y=0, 总高约 1.76m(含天线)。
+// 尺寸: 髋高 0.93 / 膝高 0.50 / 肩高 1.40 / 头心 1.605; 玩家碰撞体是 r=0.36 / 高 1.7, 本模型与之吻合。
+// 全部几何由 K.* 与 PM.* 程序化生成, 不引用任何外部模型/贴图; 材质与第一人称手臂/武器同色系(PM 缓存共享贴图)。
+// 层级: root ├─ body(转轴在髋) │   └─ arms(转轴在肩, 挂在 body 下) ├─ thighL(转轴在髋) │   └─ shinL(转轴在膝) └─ thighR └─ shinR
+
+const AV={HIP_Y:0.93,HIP_X:0.10,THIGH:0.43,SH_Y:1.40,SH_X:0.20,RIFLE_X:-0.105,RIFLE_Y:-0.20,LEG:0.93,
+  MUZZLE:[-0.105,-0.192,0.80]};   // 枪口相对肩部转轴的位置(以后接曳光弹用)
+
+let AVM=null;
+function avatarMats(){
+  if(AVM)return AVM;
+  // PM.paint / PM.metal 的法线贴图在近处噪点过强(砂砾感), 和第一人称武器一样把 normalScale 压低;
+  // 再给装甲一点自发光底色, 让角色站在楼宇阴影里也能看清轮廓(不影响受光面)。
+  const soft=(m,k)=>{m.normalScale.set(k,k);return m;};
+  const lift=(m,hex)=>{m.emissive=hdr(hex);m.emissiveIntensity=1;return m;};
+  AVM={
+    armor :lift(soft(PM.paint(0x3d5d82,{gloss:0.40,wear:0.22,edge:0.52,grime:0.15,uv:3.4}),0.36),0x0b1826),   // 钢蓝装甲板(头盔 / 胸甲 / 肩甲 / 腿甲)
+    armorD:lift(soft(PM.paint(0x232a33,{gloss:0.40,wear:0.22,edge:0.44,grime:0.18,uv:3.4}),0.36),0x070a0e),   // 深色护具(腰带 / 背包 / 关节 / 战靴)
+    suit  :PM.fabric(0x4d5866,{f:64,uv:8}),                                                    // 作战服(与第一人称衣袖同料同色)
+    glove :PM.fabric(0x6f7885,{f:64,uv:8}),                                                    // 战术手套(与第一人称主手同色)
+    accent:PM.paint(0xc46d27,{gloss:0.40,wear:0.38,edge:0.38}),                                // 橙色识别条(与武器橙色件同色)
+    steel :soft(PM.metal(0x8f97a1,0.30,1.0,{edge:0.30,uv:3}),0.35),                            // 扣件 / 气瓶
+    steelD:soft(PM.metal(0x565d67,0.40,1.0,{edge:0.22,uv:3}),0.35),                            // 深色金属
+    gun   :PM.gun(),                                                                           // 步枪
+    sole  :PM.poly(0x15181c,{shine:0.12}),                                                     // 靴底
+    visor :PM.lens(0x16384f),                                                                  // 面罩镜片
+    glow  :PM.glow(0x35e0ff,2.2),                                                              // 青色发光条(面罩 / 胸口 / 背包)
+    glow2 :PM.glow(0xffb020,2.0)                                                               // 橙色指示灯
+  };
+  // 角色材质是懒创建的(第一个其他玩家出现时), 那时 boot 里的 bindEnv() 早跑完了: 这里补绑环境贴图,
+  // 否则金属/镜片没有反射会发灰发黑。已绑过的共享材质(手套 / 衣袖 / 枪身等)不会重复绑。
+  if(typeof ENV!=='undefined'&&ENV)for(const k in AVM){const m=AVM[k];if(m&&m.isMeshStandardMaterial&&!m.envMap){m.envMap=ENV;m.needsUpdate=true;}}
+  return AVM;
+}
+
+// 沿 a→c 的胶囊(肢体)。a/c 为 [x,y,z]
+function avLimb(b,mat,r,a,c,seg){
+  const dx=c[0]-a[0],dy=c[1]-a[1],dz=c[2]-a[2],len=Math.hypot(dx,dy,dz)||1e-4;
+  b.addM(K.capsule(r,len,seg||12,4),mat,kAlignY((a[0]+c[0])/2,(a[1]+c[1])/2,(a[2]+c[2])/2,dx,dy,dz,1));
+}
+// 沿 a→c 的圆筒(护臂 / 护腿), t0..t1 为沿肢体方向的比例范围
+function avCuff(b,mat,r,a,c,t0,t1,seg){
+  const dx=c[0]-a[0],dy=c[1]-a[1],dz=c[2]-a[2],len=Math.hypot(dx,dy,dz)||1e-4;
+  const m=(t0+t1)/2,l=len*(t1-t0);
+  b.addM(K.cyl(r,l,seg||12,0.006),mat,kAlignY(a[0]+dx*m,a[1]+dy*m,a[2]+dz*m,dx,dy,dz,1));
+}
+// 弧形板块: 俯视是环形扇区(内径 ri / 外径 ro / 张角 arc, 以 -Y 为中线), 沿 Z 拉伸 h 并倒角。
+// 加入合批器时绕 X 转 -90° → 扇区中线转到 +Z(正面), 拉伸方向变成 Y。
+function avSector(ri,ro,arc,h,b,seg){
+  const pts=[],n=seg||12;
+  for(let i=0;i<=n;i++){const a=-arc/2+arc*i/n;pts.push([Math.sin(a)*ro,-Math.cos(a)*ro]);}
+  for(let i=n;i>=0;i--){const a=-arc/2+arc*i/n;pts.push([Math.sin(a)*ri,-Math.cos(a)*ri]);}
+  return K.prism(pts,h,b===undefined?0.004:b);
+}
+function avBand(b,mat,ri,ro,arc,h,px,py,pz,bev,seg){b.add(avSector(ri,ro,arc,h,bev,seg),mat,px,py,pz,-Math.PI/2,0,0);}
+
+let AVTPL=null;
+function avatarTpl(){
+  if(AVTPL)return AVTPL;
+  const M=avatarMats(),t=new Tpl();
+
+  // ---------------- 躯干 + 头 + 背包(body 的转轴在髋: 几何按全身绝对坐标写, 加入时统一减去髋高) ----------------
+  t.part('body',b=>{
+    const Y=AV.HIP_Y;
+    const B=(g,m,x,y,z,rx,ry,rz,sx,sy,sz)=>b.add(g,m,x,(y||0)-Y,z,rx,ry,rz,sx,sy,sz);
+    // 骨盆 / 腰带 / 挂包
+    B(K.box(0.34,0.17,0.215,0.035),M.suit,0,0.975,0);
+    B(K.box(0.365,0.05,0.24,0.012),M.armorD,0,1.065,0);
+    B(K.box(0.07,0.042,0.022,0.006),M.steel,0,1.065,0.125);
+    for(const sx of[-1,1]){
+      B(K.box(0.066,0.095,0.05,0.012),M.armorD,sx*0.17,1.02,0.07);       // 髋部弹匣包
+      B(K.box(0.06,0.08,0.045,0.010),M.armorD,sx*0.12,1.02,-0.105);      // 后腰包
+      B(K.box(0.018,0.045,0.05,0.005),M.accent,sx*0.181,1.065,0.0);      // 腰带侧扣
+    }
+    // 腹部 + 腹甲
+    B(K.box(0.29,0.14,0.20,0.03),M.suit,0,1.14,0);
+    B(K.plate(0.20,0.085,0.022,0.02,0.006),M.armorD,0,1.14,0.102);
+    // 胸甲(圆角棱柱) + 胸前护板 + 识别条 / 小队灯
+    B(K.prism(K.rrect(0.37,0.30,0.08,3),0.26,0.035),M.armor,0,1.31,0);
+    B(K.plate(0.23,0.15,0.03,0.035,0.008),M.armorD,0,1.33,0.133);
+    B(K.box(0.11,0.018,0.012,0.004),M.glow,0,1.385,0.151);
+    B(K.box(0.045,0.026,0.012,0.004),M.glow2,0.095,1.30,0.151);
+    B(K.box(0.27,0.02,0.018,0.006),M.accent,0,1.19,0.128);
+    for(const sx of[-1,1])B(K.sphere(0.066,12,8),M.armorD,sx*AV.SH_X,AV.SH_Y,0);   // 肩关节座
+    // 颈 / 领圈(把头盔和肩线连起来, 不露细脖子)
+    B(K.cyl(0.056,0.09,12,0.008),M.suit,0,1.47,0);
+    B(K.sleeve(0.106,0.024,0.05,16,0.006),M.armorD,0,1.468,0);
+    // 头盔: 球体 + 下颌圆台 + 实心弧形面罩 + 发光缝 + 耳部模块 + 顶脊 + 天线 + 滤罐
+    B(K.sphere(0.132,20,14),M.armor,0,1.605,0);
+    B(K.cyl(0.098,0.075,16,0.006,0.128),M.armor,0,1.535,0);
+    avBand(b,M.visor,0.110,0.140,2.3,0.072,0,1.615-Y,0,0.006,14);
+    avBand(b,M.glow,0.134,0.144,1.7,0.012,0,1.622-Y,0,0.003,10);
+    for(const sx of[-1,1]){
+      B(K.cyl(0.034,0.04,10,0.005),M.steelD,sx*0.128,1.605,0,0,0,Math.PI/2);
+      B(K.cyl(0.022,0.035,10,0.004),M.steelD,sx*0.046,1.535,0.105,Math.PI/2,0,0);
+    }
+    B(K.box(0.032,0.016,0.16,0.005),M.armorD,0,1.737,-0.005);
+    B(K.cyl(0.005,0.13,6,0),M.steel,0.128,1.69,-0.03);
+    // 背包 + 双气瓶 + 指示条
+    B(K.box(0.24,0.30,0.11,0.03),M.armorD,0,1.29,-0.19);
+    for(const sx of[-1,1])B(K.cyl(0.034,0.25,10,0.008),M.steel,sx*0.075,1.30,-0.26);
+    B(K.box(0.03,0.11,0.012,0.004),M.glow,0,1.36,-0.249);
+    B(K.box(0.11,0.035,0.02,0.006),M.accent,0,1.20,-0.247);
+  });
+
+  // ---------------- 双臂 + 步枪(肩部为轴: 坐标相对 (0,SH_Y,0)) ----------------
+  t.part('arms',b=>{
+    const rx=AV.RIFLE_X,ry=AV.RIFLE_Y;
+    // 肩甲(向外下垂)
+    for(const sx of[-1,1]){
+      b.add(K.prism(K.rrect(0.16,0.105,0.035,3),0.19,0.022),M.armor,sx*0.224,0.03,0,0,0,sx*-0.32);
+      b.add(K.box(0.018,0.028,0.14,0.006),M.accent,sx*0.300,0.012,0,0,0,sx*-0.32);
+    }
+    // 右臂(持握把) / 左臂(托护木)
+    const shR=[-AV.SH_X,0,0],elR=[-0.250,-0.250,0.050],hdR=[rx,ry-0.062,0.310];
+    const shL=[AV.SH_X,0,0],elL=[0.140,-0.200,0.290],hdL=[rx+0.050,ry-0.028,0.520];
+    avLimb(b,M.suit,0.058,shR,elR);avCuff(b,M.armor,0.066,shR,elR,0.42,0.92);
+    avLimb(b,M.suit,0.050,elR,hdR);avCuff(b,M.armor,0.058,elR,hdR,0.22,0.78);
+    avLimb(b,M.suit,0.058,shL,elL);avCuff(b,M.armor,0.066,shL,elL,0.42,0.92);
+    avLimb(b,M.suit,0.050,elL,hdL);avCuff(b,M.armor,0.058,elL,hdL,0.22,0.78);
+    b.add(K.sphere(0.060,10,8),M.armorD,elR[0],elR[1],elR[2]);               // 肘
+    b.add(K.sphere(0.060,10,8),M.armorD,elL[0],elL[1],elL[2]);
+    b.add(K.sphere(0.048,10,8),M.glove,hdR[0],hdR[1],hdR[2]);                // 手套
+    b.add(K.sphere(0.048,10,8),M.glove,hdL[0],hdL[1],hdL[2]);
+    // 脉冲步枪(枪口朝 +Z, 枪托抵在胸甲前)
+    b.add(K.box(0.040,0.066,0.12,0.012),M.gun,rx,ry-0.004,0.21);            // 枪托
+    b.add(K.box(0.052,0.086,0.22,0.012),M.gun,rx,ry,0.38);                  // 机匣
+    b.add(K.box(0.048,0.058,0.17,0.010),M.steelD,rx,ry+0.004,0.575);        // 护木
+    b.add(K.cyl(0.012,0.10,10,0.003),M.steel,rx,ry+0.008,0.71,Math.PI/2,0,0);    // 枪管
+    b.add(K.cyl(0.020,0.045,10,0.004),M.gun,rx,ry+0.008,0.775,Math.PI/2,0,0);    // 制退器
+    b.add(K.box(0.032,0.085,0.045,0.008),M.armorD,rx,ry-0.080,0.310,-0.20,0,0);  // 握把
+    b.add(K.box(0.030,0.115,0.058,0.008),M.gun,rx,ry-0.095,0.405,0.16,0,0);      // 弹匣
+    b.add(K.box(0.030,0.036,0.095,0.006),M.armorD,rx,ry+0.064,0.36);        // 瞄具
+    b.add(K.box(0.010,0.016,0.11,0.004),M.glow2,rx+0.029,ry+0.006,0.58);    // 能量指示条
+    b.add(K.box(0.014,0.014,0.008,0.003),M.glow,rx,ry+0.064,0.412);         // 瞄具镜片
+  });
+
+  // ---------------- 大腿(髋为轴: 坐标相对髋关节) ----------------
+  const thigh=(b,side)=>{
+    b.add(K.capsule(0.094,AV.THIGH,12,4),M.suit,0,-AV.THIGH/2,0);
+    b.add(K.plate(0.125,0.25,0.03,0.03,0.008),M.armor,0,-0.19,0.088);       // 大腿前甲
+    b.add(K.box(0.026,0.17,0.10,0.008),M.armor,side*0.096,-0.20,0);         // 外侧护板
+    b.add(K.sphere(0.070,10,8),M.armorD,0,-AV.THIGH,0);                     // 膝关节
+    if(side<0)b.add(K.box(0.05,0.15,0.085,0.012),M.armorD,side*0.118,-0.19,0.01);   // 右腿枪套
+  };
+  t.part('thighL',b=>thigh(b,1));
+  t.part('thighR',b=>thigh(b,-1));
+
+  // ---------------- 小腿 + 战靴(膝为轴: 坐标相对膝关节, 地面在 y=-0.50) ----------------
+  const shin=b=>{
+    b.add(K.capsule(0.072,0.36,12,4),M.suit,0,-0.18,0);
+    b.add(K.plate(0.110,0.27,0.035,0.03,0.008),M.armor,0,-0.175,0.066);     // 胫甲
+    b.add(K.box(0.08,0.20,0.03,0.010),M.armorD,0,-0.16,-0.064);             // 小腿后护板
+    b.add(K.prism(K.rrect(0.12,0.10,0.03,3),0.05,0.012),M.armorD,0,-0.005,0.082);   // 护膝
+    b.add(K.sphere(0.064,10,8),M.armorD,0,-0.38,0);                         // 踝关节
+    b.add(K.box(0.11,0.11,0.14,0.02),M.armorD,0,-0.425,0.005);              // 靴筒
+    b.add(K.prism(K.rrect(0.11,0.07,0.022,3),0.26,0.012),M.armorD,0,-0.455,0.055);  // 靴面
+    b.add(K.box(0.115,0.022,0.27,0.006),M.sole,0,-0.489,0.055);            // 靴底
+    b.add(K.box(0.116,0.016,0.06,0.004),M.accent,0,-0.47,0.165);           // 靴尖识别条
+  };
+  t.part('shinL',shin);
+  t.part('shinR',shin);
+
+  t.bake();
+  AVTPL=t;
+  return t;
+}
+
+// 生成一个实例: {root, parts, meshes, walk}
+function buildAvatar(){
+  const s=avatarTpl().spawn(),P=s.parts;
+  P.body.position.set(0,AV.HIP_Y,0);
+  P.arms.position.set(0,AV.SH_Y-AV.HIP_Y,0);P.body.add(P.arms);
+  P.thighL.position.set(AV.HIP_X,AV.HIP_Y,0);
+  P.thighR.position.set(-AV.HIP_X,AV.HIP_Y,0);
+  P.shinL.position.set(0,-AV.THIGH,0);P.thighL.add(P.shinL);
+  P.shinR.position.set(0,-AV.THIGH,0);P.thighR.add(P.shinR);
+  return {root:s.root,parts:P,meshes:s.meshes,walk:0};
+}
+
+// 步态: sp = 水平速度(m/s)。静止时只剩呼吸起伏; 行走时大腿前后摆 + 摆动腿屈膝 + 躯干前倾 + 双臂微摆。
+// 绕 X 轴正转: 末端下垂的肢体(腿)末端朝 -Z(向后), 末端朝上的躯干顶部朝 +Z(前倾)。
+// k: 0→1 从静止过渡到慢走; r: 0→1 从慢走过渡到冲刺(步幅 / 屈膝 / 前倾加大)。
+function animAvatar(a,dt,sp){
+  const P=a.parts;if(!P)return;
+  const k=clamp(sp/2.2,0,1),r=clamp((sp-2.6)/5.6,0,1);
+  a.walk=(a.walk||0)+dt*(5.0+sp*1.25)*k;
+  const ph=a.walk,s=Math.sin(ph),c=Math.cos(ph),A=(0.40+0.34*r)*k,B=(0.75+0.40*r)*k;
+  P.thighL.rotation.x=-A*s;P.shinL.rotation.x=0.05+B*Math.max(0,c);
+  P.thighR.rotation.x=A*s; P.shinR.rotation.x=0.05+B*Math.max(0,-c);
+  P.body.rotation.x=(0.05+0.12*r)*k;P.body.rotation.y=0.07*s*k;
+  P.arms.rotation.x=-0.04*k+0.03*Math.sin(ph*2)*k;P.arms.rotation.y=-0.05*s*k;
+  const br=Math.sin((typeof G!=='undefined'?G.time:0)*1.7+(a.pid||0))*0.005*(1-k);   // 呼吸
+  P.body.position.y=AV.HIP_Y+br;
+  P.arms.position.y=AV.SH_Y-AV.HIP_Y+br*0.4;
+  a.root.position.y=-AV.LEG*(1-Math.cos(A*Math.abs(s)))*0.8;   // 双支撑期(两腿都斜)髋部下沉, 让脚贴地
+}
+
+// ================================================================
+// 摄影室: 离线截图 / 巡检角色模型。opt.speed = 行走速度(m/s), 用 studioTick 推进
+// ================================================================
+studioReg('avatar',function(opt){
+  opt=opt||{};
+  const a=buildAvatar(),root=new THREE.Group();
+  a.pid=7;root.add(a.root);
+  return {root:root,tick(dt){animAvatar(a,dt,opt.speed||0);},pose(){}};
+});
+
 // ===== 45_online.js : 联机版 ONLINE (人类抵抗军 / 隐藏机器阵营 / 管理员上帝视角) =====
 // 服务端权威模拟(Node + ws, _deploy/roguedome-online); 客户端负责输入、本地移动/瞄准、代理同步、特效与界面。
 // 顶层: ON 状态对象 / ol* 内部函数 / online* 对外入口(90_main 的 tick/act/boot 会调用)。
@@ -15068,7 +15283,7 @@ const ON={
   feed:[],feedT:0,feedDirty:false,
   rb:null,acam:null,adrag:false,alastX:0,alastY:0,amdx:0,amdy:0,
   rbFp:false,mgMax:300,stations:[],stationRoot:null,stationMats:null,supCool:0,supMsgT:-9,
-  bill:null,avMats:null,
+  bill:null,
   lastTot:undefined,srvHp:100,srvShield:50,deadLeft:0,
   posT:0,topT:0,radarT:0,reconnectT:0,timeNow:0,
   apT:0,apMsgT:0,apHtml:''
@@ -15710,7 +15925,7 @@ function olSyncAvatars(hs){
     if(!a.init){a.init=true;a.pos.set(a.tx,a.ty,a.tz);a.g.position.copy(a.pos);a.yaw=a.tyaw;a.g.rotation.y=a.tyaw+Math.PI;}
     a.hp=h[5];a.shield=h[6];a.seen=ON.timeNow;
   }
-  for(const [pid,a] of [...ON.avatars]){if(!seen.has(pid)){olRemoveAvatar(a);ON.avatars.delete(pid);}}
+  for(const [pid,a] of [...ON.avatars]){if(!seen.has(pid)&&!a._dbg){olRemoveAvatar(a);ON.avatars.delete(pid);}}
 }
 
 // ---------------------------------------------------------------- 代理 / 名字标签 / 头像
@@ -15808,37 +16023,16 @@ function olUpdateNameLabels(){
     e._name=nm;e._nameSprite=olNameSprite(nm,'#ff9ed0',e.kind==='drone'?0.72:2.05);e.mesh.add(e._nameSprite);
   }
 }
-function olAvatarMats(){
-  if(ON.avMats)return ON.avMats;
-  ON.avMats={
-    suit:new THREE.MeshStandardMaterial({color:hdr(0x33475c,1),roughness:0.62,metalness:0.25,envMapIntensity:0.5}),
-    dark:new THREE.MeshStandardMaterial({color:hdr(0x141c26,1),roughness:0.6,metalness:0.45}),
-    glow:new THREE.MeshBasicMaterial({color:hdr(0x35e0ff,2.2)}),
-    glow2:new THREE.MeshBasicMaterial({color:hdr(0xffb020,2.0)})
-  };
-  return ON.avMats;
-}
+// 人类角色模型与步态在 44_avatar.js(buildAvatar / animAvatar): 头盔面罩 / 胸甲 / 背包 / 肩甲 / 护膝战靴 / 双手持枪, 6 个关节组
 function olEnsureAvatar(pid){
   pid=pid|0;
   let a=ON.avatars.get(pid);if(a)return a;
-  const A=olAvatarMats(),g=new THREE.Group();
-  const add=(mat,x,y,z,sx,sy,sz)=>{const m=new THREE.Mesh(GEO.box,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);g.add(m);return m;};
-  add(A.suit,-0.13,0.43,0,0.17,0.84,0.21);add(A.suit,0.13,0.43,0,0.17,0.84,0.21);
-  add(A.dark,0,0.84,0,0.50,0.10,0.30);
-  add(A.suit,0,1.11,0,0.48,0.60,0.28);
-  add(A.dark,0,1.11,-0.20,0.34,0.44,0.16);
-  add(A.glow,0,1.25,0.148,0.30,0.07,0.02);
-  add(A.glow2,0.155,1.02,0.148,0.08,0.16,0.02);
-  add(A.dark,-0.33,1.30,0,0.16,0.16,0.24);add(A.dark,0.33,1.30,0,0.16,0.16,0.24);
-  add(A.suit,-0.38,1.03,0.05,0.13,0.50,0.15);add(A.suit,0.38,1.03,0.05,0.13,0.50,0.15);
-  add(A.dark,0,1.58,0,0.27,0.27,0.27);
-  add(A.glow,0,1.60,0.142,0.21,0.06,0.02);
-  add(A.dark,0.14,1.10,0.30,0.08,0.12,0.58);
-  add(A.glow2,0.14,1.14,0.50,0.05,0.04,0.14);
+  const g=new THREE.Group(),av=buildAvatar();
+  g.add(av.root);
   const label=olNameSprite(ON.humanNames.get(pid)||'抵抗军','#6fe3ff',2.25);
   g.add(label);
   scene.add(g);
-  a={pid,g,label,labelName:ON.humanNames.get(pid)||'',pos:new THREE.Vector3(),tx:0,ty:0,tz:0,tyaw:0,yaw:0,walk:0,init:false,seen:0,_ox:undefined,_oz:undefined};
+  a={pid,g,av,label,labelName:ON.humanNames.get(pid)||'',pos:new THREE.Vector3(),tx:0,ty:0,tz:0,tyaw:0,yaw:0,init:false,seen:0,_ox:undefined,_oz:undefined,_dbg:false};
   ON.avatars.set(pid,a);return a;
 }
 function olRemoveAvatar(a){
@@ -15854,6 +16048,7 @@ function olClearAvatars(){
 // ---------------------------------------------------------------- 人类出生 / 阵亡
 function olApplyHumanSpawn(m,initial){
   const p=player;
+  try{avatarTpl();}catch(e){}   // 预热角色模板与贴图, 避免第一个其他玩家出现时卡一下
   p.pos.set(+m.x||0,+m.y||0,+m.z||0);p.vel.set(0,0,0);p.yaw=+m.yaw||0;p.pitch=0;p.kick=0;p.h=1.7;
   p.dead=false;p.onGround=true;p.ladder=null;p.mantle=null;p.ladderCool=0;p.ladderHold=false;p.viewOff=0;
   p.lastHurt=99;p.emp=1;p.hp=100;p.shield=50;p.adsT=0;p.speed=0;p.bob=0;p.bobAmp=0;p.shake=0;p.fireHeld=false;
@@ -16308,7 +16503,7 @@ function olAnimWorld(dt){
       e.bar.rotation.y=camera.rotation.y-e.mesh.rotation.y;
     }else e.bar.visible=false;
   }
-  // 人类头像
+  // 人类头像: 位置插值 + 朝向插值 + 步态动画(按插值后的水平速度驱动)
   for(const a of ON.avatars.values()){
     const k=1-Math.exp(-16*dt);
     if(Math.hypot(a.pos.x-a.tx,a.pos.z-a.tz)>18||Math.abs(a.pos.y-a.ty)>6){a.pos.set(a.tx,a.ty,a.tz);}
@@ -16316,10 +16511,13 @@ function olAnimWorld(dt){
     const ox=a._ox===undefined?a.pos.x:a._ox,oz=a._oz===undefined?a.pos.z:a._oz;
     const sp=dt>1e-4?Math.hypot(a.pos.x-ox,a.pos.z-oz)/dt:0;
     a._ox=a.pos.x;a._oz=a.pos.z;
-    a.walk+=sp*dt*2.0;
     a.yaw=angLerp(a.yaw,a.tyaw,1-Math.exp(-14*dt));
-    a.g.position.set(a.pos.x,a.pos.y+Math.abs(Math.sin(a.walk))*0.035*clamp(sp/4,0,1),a.pos.z);
-    a.g.rotation.set(0,a.yaw+Math.PI,Math.sin(a.walk)*0.025*clamp(sp/4,0,1));
+    a.g.position.set(a.pos.x,a.pos.y,a.pos.z);
+    a.g.rotation.set(0,a.yaw+Math.PI,0);
+    // 远处(>130m, 与机器代理的隐藏距离一致)只留名字标签: 不渲染模型也不跑关节动画
+    const ddx=a.pos.x-cp.x,ddz=a.pos.z-cp.z,far=ddx*ddx+ddz*ddz>16900;
+    if(a.av.root.visible===far)a.av.root.visible=!far;
+    if(!far)animAvatar(a.av,dt,Math.min(sp,12));
   }
   olDelayedFx(dt);
 }
@@ -17750,7 +17948,10 @@ window.NB={G,player,ENEMIES,relays,keys,mouse,S,AU,TRACKS,NAV,WEAPONS,WS,saber,p
   saberConst:{MAX:SABER_MAX,LEN:SABER_LEN,LABEL:SABER_LABEL,DRAIN:SABER_DRAIN,HIT_COST:SABER_HIT_COST,DMG:SABER_DMG},
   online:ON,
   // 调试:联机碎窗同步(上报 / 应用服务器已碎列表)
-  ol:{glassBroken:olGlassBroken,applyGlassBroken:olApplyGlassBroken},
+  ol:{glassBroken:olGlassBroken,applyGlassBroken:olApplyGlassBroken,animWorld:(dt)=>olAnimWorld(dt),
+    // 调试:在场景里放一个不会被快照清掉的人类角色(截图 / 巡检用);dbgAvatarClear 清掉全部角色
+    dbgAvatar:(pid,x,y,z,yaw)=>{const a=olEnsureAvatar(pid);a._dbg=true;a.tx=x;a.ty=y;a.tz=z;a.tyaw=yaw||0;if(!a.init){a.init=true;a.pos.set(a.tx,a.ty,a.tz);a.yaw=a.tyaw;a._ox=undefined;a._oz=undefined;}return true;},
+    dbgAvatarClear:()=>{for(const a of [...ON.avatars.values()]){olRemoveAvatar(a);ON.avatars.delete(a.pid);}}},
   get ready(){return bootOK;},get err(){return window.NB_ERROR||null;},get scene(){return scene;},get camera(){return camera;},
   // 调试:从屏幕坐标发射射线,报告命中的网格(用于排查画面里的可疑物体)
   probe(nx,ny){

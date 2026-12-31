@@ -4,7 +4,7 @@
 
 **在线试玩 / Play online: <https://SHBT2025.github.io/weilaifpsm4/>**
 
-**版本 / Version: v2.4（2026-12-31）**
+**版本 / Version: v2.5（2026-12-31）**
 
 **联机版服务器 / Online server: <https://9.axxxt.com/>**（源码仓库：[SHBT2025/roguedome-online](https://github.com/SHBT2025/roguedome-online)）
 
@@ -26,6 +26,7 @@
   - 联机光剑：修复联机模式下打碎武器箱掉出的光剑无法拾取的问题。
   - 其他修复：爆炸焦痕不再悬浮贴在楼梯中间；注册规则放宽为用户名 3~24 位（字母/数字/下划线/中文/短横线/点）、密码 6~72 位（无组合复杂度要求，替代 v1.5 的 8 位要求），并修复注册请求偶发失败/卡住的问题。
 - **v2.4 新增（修复）**：黑色柱子门「空气墙」——管线架（两根黑色立柱 + 横梁 + 顶部管线）原先用一个整体外包盒做碰撞，把两柱之间整条空间堵死，看着是门却走不进去；现在只给两根立柱和头顶的横梁/管线加紧凑碰撞盒，全图 6 处都能从门洞中间穿过去。联机模式 HUD 延迟读数改为取最近 5 次采样的中位数（原先的指数平滑会被一次网络尖峰顶高），采样间隔 2.5s → 1s 且改由墙钟定时器驱动（不再受帧率影响，丢一次 pong 会自动重发）。（v1.7~v2.3 的版本说明未回填到本 README，那几轮只在联机仓库写了发布说明。）
+- **v2.5 新增（联机角色重做）**：联机模式里其他玩家的角色不再是「方块人」，换成正式的抵抗军士兵模型——头盔面罩、胸甲、肩甲、背包、护膝战靴、双手持枪，会投影；走动时大腿摆动、屈膝、躯干前倾，站着不动时只有呼吸起伏；离得远（>130m）时只显示名字标签。（v1.7~v2.3 的版本说明未回填到本 README，那几轮只在联机仓库写了发布说明。）
 - **操作**：WASD 移动，鼠标转视角，左键射击（光剑：劈砍），右键举枪瞄准（光剑：调节长度 1.5 → 3 → 5 m），R 换弹，Q 或 1/2/3 切换步枪、手枪与光剑（3 号需先找到光剑），按住 E 切断中继 / 汽车旁给光剑充能（电梯厅里按 E 呼叫电梯 / 选层），F 电磁脉冲，空格跳跃，Shift 冲刺，C 蹲下，Esc 或 P 暂停（联机版：按住 Tab 看战况；机器狗左键 = 机枪、右键或 F = 扑击、P = 切换第一/第三人称视角、L = 呼叫支援；单机时 P 仍为暂停）。朝梯子走过去即可攀爬，W / S 上下。触屏设备有虚拟摇杆与按钮。
 - **离线可玩**：下载 `index.html`，用桌面浏览器直接打开即可。
 
@@ -47,6 +48,7 @@ A fully code-generated web FPS shipped as a single HTML file. Three.js r128 and 
   - Online saber: fixed dropped sabers (from broken weapon crates) not being pickable in online mode.
   - Other fixes: explosion scorch marks no longer float in the middle of stairs; registration relaxed to usernames of 3–24 characters (letters/digits/underscore/Chinese/hyphen/dot) and passwords of 6–72 characters (no complexity rules, replacing the 8-character rule from v1.5), plus a fix for registration requests occasionally failing or hanging.
 - **New in v2.4 (fixes)**: the invisible wall at the black "pipe-rack" gates — the rack (two black posts + beam + pipes on top) used a single bounding-box collider that sealed the whole space between the posts, so a gate you could see was impossible to walk through; it now only collides on the two posts and the overhead beam/pipes, and all 6 racks can be walked through. In online mode the HUD ping readout now shows the median of the last 5 samples (the old exponential average was pushed up by a single network spike), samples every 1s on a wall-clock timer instead of every 2.5s on the frame loop (so a low frame rate no longer stretches the interval), and resends a ping when a pong is lost. (Release notes for v1.7–v2.3 were never back-filled into this README; those rounds only documented the online server repo.)
+- **New in v2.5 (online character rework)**: other players in online mode are no longer block figures — they are now proper resistance soldiers with a helmet and visor, chest plate, pauldrons, backpack, knee pads, boots and a two-handed rifle, casting shadows; while moving the thighs swing, the knees bend and the torso leans, and when standing still only breathing shows; beyond 130 m only the name tag is drawn. (Release notes for v1.7–v2.3 were never back-filled into this README; those rounds only documented the online server repo.)
 - **Controls**: WASD move, mouse look, left click fire (saber: slash), right click aim down sights (saber: cycle blade length 1.5 → 3 → 5 m), R reload, Q or 1/2/3 switch rifle, pistol and saber (3 needs the saber found first), hold E to cut a relay / charge the saber next to a car (press E at a lift to call it / pick a floor), F EMP, Space jump, Shift sprint, C crouch, Esc or P pause (online mode: hold Tab for the scoreboard; as a mech hound, left click fires the MG, right click or F lunges, P toggles first/third-person view, L sends a signal; in single-player P still pauses). Walk into a ladder to climb it, W / S to go up and down. Touch devices get a virtual stick and on-screen buttons.
 - **Offline**: download `index.html` and open it in a desktop browser.
 
@@ -58,6 +60,7 @@ A fully code-generated web FPS shipped as a single HTML file. Three.js r128 and 
 - 已验证：无头 Chrome 全流程自测（切三处中继 → 撤离 → 阵亡 → 重开）通过；爬梯、走楼梯、坐电梯到轻轨站台通过；可破坏物与爆炸物理通过；外圈街区走通；低画质路径无报错；光剑专项测试（金属箱位置与室内判定、打坏掉落、拾取与 HUD、右键调长、待机/命中耗能、空挥不耗能、五套招式命中敌人与可破坏物、耗尽熄刀、汽车电池充能、重开重置）全部通过；本轮另做 NaN 扫描（2,426,580 个顶点坏值 0）与全图 13,194 个站立点抖动扫描（抖动 0）；v1.4 首页在 1280×720、1366×768、1920×1080、1024×600 四档窗口下无溢出、无重叠，两处外链均为新窗口打开；v1.5 联机服务端/协议/浏览器端到端共 153 + 61 + 89 项测试全部通过（波次与休息、室内出生、阵亡重生、机器狗寻路进楼与呼叫包抄、机器玩家 L 信号/扑击/换机复活、注册登录与战绩、Tab 计分板、管理员面板与踢人、屋顶广告牌隐藏入口与点击判定），单机回归（光剑 62 项 PASS、场景/物理 16 项 PASS）全部通过。
 - v1.6 回归：联机服务端房间测试 202 项、WebSocket 协议测试 67 项、浏览器端到端 107 项、机器狗寻路诊断 30 项全部通过；单机光剑回归 62 项 PASS、场景/物理 16 项 PASS；诊断确认楼梯中段爆炸不再产生悬浮焦痕（室内平地与街面焦痕仍正常贴地）、单机与联机光剑掉落拾取均正常。覆盖：3 分钟固定倒计时波次（到点必来/旧机器保留/maxBots 上限/清场奖励仅一次）、28 处补给点渲染与人类自动补弹、机器狗 HUD 机枪行/左键连发扣弹/F 与右键扑击/P 第一第三人称切换/换机复活补满弹药、受伤呼叫 38m 队友、巡逻随机分布、新注册规则（用户名 3~24 位含点/短横线/中文、密码 6~72 位无组合要求）与联机光剑拾取。生产环境（https://9.axxxt.com）实测：首页哈希与构建一致、15 项 HTTP/HTTPS/WSS 检查、15 项浏览器冒烟、8 项新功能检查（28 处补给点/新注册规则/机器狗初始 300 发/帧携带下一波时间）以及真实页面走到补给点自动补满步枪（30/240）并显示「下波 3:00」全部通过；GitHub Pages 页面哈希一致且浏览器冒烟 15 项通过。
 - v2.4 回归：单机全流程自测（verify）无失败项、光剑专项（saber）全部通过、越界回归 16/16、管线架专项 25/25；联机服务端 / 协议 / 浏览器端到端 458 + 72 + 158 项与机器狗诊断 34 项全部通过（联机版发布说明见 roguedome-online 仓库 README 的「v2.4 修复」）。
+- v2.5 回归：单机全流程自测（verify）无失败项、光剑专项（saber）全部通过、越界回归 16/16、管线架专项 25/25；联机服务端 / 协议 / 浏览器端到端 458 + 72 + 160 项（新增 2 项人类角色模型与步态）、延迟模拟 18 项与机器狗诊断 34 项全部通过。
 - 已知不足：只在软件渲染下跑过，真实显卡帧率未测；阴影贴图隔帧更新，移动物体的影子晚一帧。
 
 ---
